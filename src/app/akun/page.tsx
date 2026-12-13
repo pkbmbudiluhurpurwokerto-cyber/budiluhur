@@ -1,0 +1,189 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/guards";
+import { isEditable, statusLabel, statusTone } from "@/lib/status";
+import { toDateInput, formatDateTime, formatBytes } from "@/lib/format";
+import { DOCUMENT_KINDS } from "@/lib/validation";
+import { ApplicantForm, type ApplicantValues } from "@/components/applicant-form";
+import { DocumentUpload } from "@/components/document-upload";
+import { FinalizeForm } from "@/components/finalize-form";
+import { deleteDocument } from "@/app/actions/ppdb";
+import { logoutAction } from "@/app/actions/auth";
+import { isStaff } from "@/lib/roles";
+
+export const metadata: Metadata = { title: "Akun pendaftar" };
+
+const docLabel = (kind: string) =>
+  DOCUMENT_KINDS.find((item) => item.value === kind)?.label ?? kind;
+
+export default async function ApplicantDashboard() {
+  const user = await requireUser();
+  if (isStaff(user.role)) redirect("/admin");
+  if (!user.applicantId) redirect("/masuk");
+
+  const applicant = await prisma.applicant.findUnique({
+    where: { id: user.applicantId },
+    include: {
+      documents: { orderBy: { uploadedAt: "desc" } },
+      history: { orderBy: { createdAt: "desc" } },
+      period: true,
+    },
+  });
+  if (!applicant) redirect("/masuk");
+
+  const editable = isEditable(applicant.status);
+  const values: ApplicantValues = {
+    fullName: applicant.fullName ?? "",
+    nik: applicant.nik ?? "",
+    nisn: applicant.nisn ?? "",
+    birthPlace: applicant.birthPlace ?? "",
+    birthDate: toDateInput(applicant.birthDate),
+    gender: applicant.gender ?? "L",
+    address: applicant.address ?? "",
+    waNumber: applicant.waNumber ?? "",
+    email: applicant.email ?? user.email,
+    fatherName: applicant.fatherName ?? "",
+    motherName: applicant.motherName ?? "",
+    guardianName: applicant.guardianName ?? "",
+    program: applicant.program ?? "",
+    previousSchool: applicant.previousSchool ?? "",
+    boarding: applicant.boarding ? "ya" : "tidak",
+    uniformSize: applicant.uniformSize ?? "",
+    specialNeeds: applicant.specialNeeds ?? "",
+  };
+
+  return (
+    <>
+      <section className="portal-head">
+        <div className="wrap">
+          <div className="spread">
+            <div>
+              <p className="eyebrow">Akun pendaftar</p>
+              <h1 style={{ marginBottom: 6 }}>
+                {applicant.fullName ?? user.name}
+              </h1>
+              <p className="small muted" style={{ margin: 0 }}>
+                {applicant.registrationNo
+                  ? `Nomor pendaftaran: ${applicant.registrationNo}`
+                  : "Nomor pendaftaran dibuat setelah formulir dikirim."}
+              </p>
+            </div>
+            <div className="stack" style={{ justifyItems: "end" }}>
+              <span className={`badge badge-${statusTone(applicant.status)}`}>
+                {statusLabel(applicant.status)}
+              </span>
+              <form action={logoutAction}>
+                <button className="btn btn-ghost btn-sm" type="submit">
+                  Keluar
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" style={{ paddingTop: 32 }}>
+        <div className="wrap grid grid-2" style={{ alignItems: "start" }}>
+          <div className="stack">
+            <article className="card">
+              <h2>Formulir pendaftaran</h2>
+              <p className="small muted">
+                Lengkapi semua kolom bertanda wajib. Simpan data lebih dulu, kirim setelah
+                berkas lengkap.
+              </p>
+              <ApplicantForm initialValues={values} disabled={!editable} />
+            </article>
+          </div>
+
+          <div className="stack">
+            <article className="card">
+              <h2>Status pendaftaran</h2>
+              <ul className="timeline small">
+                {applicant.history.length === 0 ? (
+                  <li>
+                    <strong>Draf</strong>
+                    <div className="muted">Formulir belum dikirim.</div>
+                  </li>
+                ) : (
+                  applicant.history.map((item) => (
+                    <li key={item.id}>
+                      <strong>{statusLabel(item.toStatus)}</strong>
+                      <div className="muted tiny">{formatDateTime(item.createdAt)}</div>
+                      {item.note ? <div className="muted small">{item.note}</div> : null}
+                    </li>
+                  ))
+                )}
+              </ul>
+              {editable ? <FinalizeForm disabled={false} /> : null}
+              {applicant.status === "needs_revision" ? (
+                <div className="alert alert-warn small" style={{ marginTop: 12 }}>
+                  Admin meminta perbaikan. Ubah data atau berkas, lalu kirim ulang.
+                </div>
+              ) : null}
+            </article>
+
+            <article className="card">
+              <h2>Berkas</h2>
+              <p className="small muted">
+                Berkas wajib sebelum kirim: Kartu Keluarga dan akta lahir. Format PDF, JPG,
+                atau PNG, maks 2 MB.
+              </p>
+              {applicant.documents.length === 0 ? (
+                <p className="small muted">Belum ada berkas terunggah.</p>
+              ) : (
+                <div>
+                  {applicant.documents.map((doc) => (
+                    <div className="doc-row" key={doc.id}>
+                      <div>
+                        <strong className="small">{docLabel(doc.kind)}</strong>
+                        <div className="tiny muted">
+                          {doc.originalName} · {formatBytes(doc.size)} ·{" "}
+                          {formatDateTime(doc.uploadedAt)}
+                        </div>
+                      </div>
+                      <div className="row" style={{ gap: 8 }}>
+                        <a
+                          className="btn btn-ghost btn-sm"
+                          href={`/api/dokumen/${doc.id}`}
+                          target="_blank"
+                          rel="noopener"
+                        >
+                          Lihat
+                        </a>
+                        {editable ? (
+                          <form action={deleteDocument}>
+                            <input type="hidden" name="id" value={doc.id} />
+                            <button className="btn btn-danger btn-sm" type="submit">
+                              Hapus
+                            </button>
+                          </form>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div style={{ marginTop: 18 }}>
+                <DocumentUpload disabled={!editable} />
+              </div>
+            </article>
+
+            <article className="card card-soft">
+              <h3>Butuh bantuan?</h3>
+              <p className="small muted">
+                Hubungi admin TU lewat halaman{" "}
+                <Link href="/kontak">kontak</Link> atau WhatsApp sekolah, sebutkan nomor
+                pendaftaran Anda.
+              </p>
+              <p className="tiny muted" style={{ margin: 0 }}>
+                Periode: {applicant.period?.name ?? "-"}
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

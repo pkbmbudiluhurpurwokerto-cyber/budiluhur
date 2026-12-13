@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// role: super_admin | admin_tu | kepala_sekolah | pendaftar
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("pendaftar")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  applicant       Applicant?
+  statusChanges   StatusHistory[]
+  uploadedDocs    Document[]      @relation("uploaded")
+}
+
+model AdmissionPeriod {
+  id        String   @id @default(cuid())
+  name      String
+  opensAt   DateTime
+  closesAt  DateTime
+  isOpen    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  quotas    AdmissionQuota[]
+  applicants Applicant[]
+}
+
+model AdmissionQuota {
+  id       String          @id @default(cuid())
+  periodId String
+  period   AdmissionPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  program  String
+  quota    Int
+
+  @@unique([periodId, program])
+}
+
+// status: draft | submitted | in_review | needs_revision | verified |
+//         test_scheduled | accepted | waitlisted | rejected |
+//         re_registration | enrolled | withdrawn
+model Applicant {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  periodId       String?
+  period         AdmissionPeriod? @relation(fields: [periodId], references: [id])
+
+  registrationNo String?   @unique
+  fullName       String?
+  nik            String?
+  nisn           String?
+  birthPlace     String?
+  birthDate      DateTime?
+  gender         String?
+  address        String?
+  waNumber       String?
+  email          String?
+  fatherName     String?
+  motherName     String?
+  guardianName   String?
+  program        String?
+  previousSchool String?
+  boarding       Boolean   @default(true)
+  uniformSize    String?
+  specialNeeds   String?
+
+  status         String    @default("draft")
+  submittedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  documents Document[]
+  history   StatusHistory[]
+}
+
+// kind: kk | akta | ijazah | foto | ktp_wali | surat_pindah | bukti_transfer
+model Document {
+  id           String    @id @default(cuid())
+  applicantId  String
+  applicant    Applicant @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  kind         String
+  originalName String
+  storedName   String
+  mimeType     String
+  size         Int
+  uploadedById String?
+  uploadedBy   User?     @relation("uploaded", fields: [uploadedById], references: [id])
+  uploadedAt   DateTime  @default(now())
+}
+
+model StatusHistory {
+  id          String    @id @default(cuid())
+  applicantId String
+  applicant   Applicant @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  fromStatus  String?
+  toStatus    String
+  note        String?
+  changedById String?
+  changedBy   User?     @relation(fields: [changedById], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@index([applicantId, createdAt])
+}
+
+// purpose: ppdb_data | whatsapp_notification | photo_publication
+model Consent {
+  id        String   @id @default(cuid())
+  userId    String
+  purpose   String
+  version   String
+  granted   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([userId, purpose])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  message   String
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
