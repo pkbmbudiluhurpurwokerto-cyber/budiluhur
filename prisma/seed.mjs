@@ -53,9 +53,12 @@ async function main() {
     });
   }
 
-  // Data demo fiktif, bukan data siswa nyata.
+  // Data demo fiktif, bukan data siswa nyata. Hanya dibuat bila SEED_DEMO=1.
   const demoEmail = "wali.demo@contoh.test";
-  const existingDemo = await prisma.user.findUnique({ where: { email: demoEmail } });
+  const existingDemo =
+    process.env.SEED_DEMO === "1"
+      ? await prisma.user.findUnique({ where: { email: demoEmail } })
+      : true;
   if (!existingDemo) {
     const demo = await prisma.user.create({
       data: {

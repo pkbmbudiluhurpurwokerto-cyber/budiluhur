@@ -13,3 +13,4 @@ prisma/*.db
 .DS_Store
 next-env.d.ts
 *.tsbuildinfo
+fly-secrets.local
