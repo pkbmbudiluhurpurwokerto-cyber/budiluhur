@@ -8,6 +8,11 @@ export default async function HomePage() {
   return (
     <>
       <section className="hero">
+        <div className="hero-orbs" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
         <div className="wrap">
           <p className="eyebrow">Sekolah & Pesantren — Banyumas</p>
           <h1>Hafalan Al-Qur&apos;an berpadu ijazah resmi</h1>

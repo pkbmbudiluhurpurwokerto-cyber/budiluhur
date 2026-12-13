@@ -4,12 +4,16 @@ export const school = {
   unit: "Budi Luhur Boarding School / Pondok Pesantren Baitul Mahmud",
   address:
     "Jl. Depok 3 RT 04/01, Desa Pekaja, Kec. Kalibagor, Kab. Banyumas, Jawa Tengah 53191",
-  wa: "6282225767000",
-  waDisplay: "0822-2576-7000",
-  email: "pkbmbudiuhurpurwokerto@gmail.com",
+  email: "pkbmbudiluhurpurwokerto@gmail.com",
   mapUrl: "https://www.google.com/maps?q=-7.4707,109.2825",
   tagline: "Sekolah & pesantren: hafalan Al-Qur'an berpadu ijazah resmi PKBM.",
 };
+
+// Kontak panitia PPDB. Nomor WhatsApp disimpan dalam format internasional tanpa tanda baca.
+export const ppdbContacts = [
+  { label: "Panitia PPDB 1", wa: "6285329914971", waDisplay: "+62 853-2991-4971" },
+  { label: "Panitia PPDB 2", wa: "6285640968728", waDisplay: "+62 856-4096-8728" },
+];
 
 export const programs = [
   {

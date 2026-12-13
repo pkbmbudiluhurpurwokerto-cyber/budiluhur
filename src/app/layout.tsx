@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
-import { school } from "@/content/site";
+import { ppdbContacts, school } from "@/content/site";
 import { getCurrentUser } from "@/lib/auth";
 import { isStaff } from "@/lib/roles";
 
@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   },
   description: school.tagline,
   metadataBase: new URL("https://budiluhur.fly.dev"),
+  icons: { icon: "/logo.webp" },
   openGraph: {
     title: school.name,
     description: school.tagline,
@@ -29,9 +30,8 @@ export default async function RootLayout({
         <header className="site-header">
           <div className="wrap bar">
             <Link href="/" className="brand">
-              <span className="brand-mark" aria-hidden="true">
-                BL
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="brand-logo" src="/logo.webp" alt="Logo Budi Luhur" width={44} height={44} />
               <span>
                 PKBM Budi Luhur
                 <small>Purwokerto</small>
@@ -61,6 +61,14 @@ export default async function RootLayout({
         <main>{children}</main>
         <footer className="site-footer">
           <div className="wrap">
+            <div className="footer-brand">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.webp" alt="" width={46} height={46} />
+              <div>
+                <strong>{school.name}</strong>
+                <span>Sekolah &amp; Pesantren</span>
+              </div>
+            </div>
             <div className="grid grid-3">
               <div>
                 <h4>Alamat</h4>
@@ -71,12 +79,14 @@ export default async function RootLayout({
               <div>
                 <h4>Kontak</h4>
                 <ul>
-                  <li>
-                    WhatsApp:{" "}
-                    <a href={`https://wa.me/${school.wa}`} target="_blank" rel="noopener">
-                      {school.waDisplay}
-                    </a>
-                  </li>
+                  {ppdbContacts.map((contact) => (
+                    <li key={contact.wa}>
+                      WhatsApp:{" "}
+                      <a href={`https://wa.me/${contact.wa}`} target="_blank" rel="noopener">
+                        {contact.waDisplay}
+                      </a>
+                    </li>
+                  ))}
                   <li>
                     <a href={`mailto:${school.email}`}>{school.email}</a>
                   </li>

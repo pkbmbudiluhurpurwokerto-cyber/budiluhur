@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { school } from "@/content/site";
+import { ppdbContacts, school } from "@/content/site";
 import { ContactForm } from "@/components/contact-form";
 
 export const metadata: Metadata = { title: "Kontak" };
@@ -24,11 +24,24 @@ export default function ContactPage() {
               </a>
             </article>
             <article className="card">
-              <h3>WhatsApp</h3>
-              <p className="muted small">{school.waDisplay}</p>
-              <a href={`https://wa.me/${school.wa}`} target="_blank" rel="noopener" className="btn btn-outline btn-sm">
-                Chat WhatsApp
-              </a>
+              <h3>WhatsApp PPDB</h3>
+              {ppdbContacts.map((contact) => (
+                <div className="spread" key={contact.wa} style={{ gap: 8, marginBottom: 10 }}>
+                  <span className="small">
+                    {contact.label}
+                    <br />
+                    <span className="muted">{contact.waDisplay}</span>
+                  </span>
+                  <a
+                    href={`https://wa.me/${contact.wa}`}
+                    target="_blank"
+                    rel="noopener"
+                    className="btn btn-outline btn-sm"
+                  >
+                    Chat
+                  </a>
+                </div>
+              ))}
             </article>
             <article className="card">
               <h3>Email</h3>

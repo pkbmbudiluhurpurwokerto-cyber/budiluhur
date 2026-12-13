@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { admissionRequirements, admissionSteps, school } from "@/content/site";
+import { admissionRequirements, admissionSteps, ppdbContacts } from "@/content/site";
 import { getAdmissionStatus } from "@/lib/admission";
 import { formatDate } from "@/lib/format";
 
@@ -111,9 +111,18 @@ export default async function PpdbPage() {
               ))}
             </ul>
             <p className="small muted">
-              Berkas PDF, JPG, atau PNG dengan ukuran maksimal 2 MB per berkas. Pertanyaan:
-              WhatsApp {school.waDisplay}.
+              Berkas PDF, JPG, atau PNG dengan ukuran maksimal 2 MB per berkas. Pertanyaan
+              hubungi panitia PPDB:
             </p>
+            <ul className="small">
+              {ppdbContacts.map((contact) => (
+                <li key={contact.wa}>
+                  <a href={`https://wa.me/${contact.wa}`} target="_blank" rel="noopener">
+                    {contact.waDisplay}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </article>
         </div>
       </section>
