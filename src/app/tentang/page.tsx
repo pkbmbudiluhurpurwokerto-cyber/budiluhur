@@ -11,8 +11,7 @@ export default function AboutPage() {
           <p className="eyebrow">Profil lembaga</p>
           <h1>Tentang PKBM Budi Luhur Purwokerto</h1>
           <p className="lead">
-            {school.unit}. Kami memadukan pendidikan kesetaraan dengan pembinaan hafalan
-            Al-Qur&apos;an dan Hadis dalam lingkungan asrama.
+            {school.description}
           </p>
         </div>
       </section>
@@ -21,17 +20,25 @@ export default function AboutPage() {
         <div className="wrap wrap-narrow stack">
           <article className="card">
             <h2>Visi</h2>
-            <p className="muted">
-              Menjadi lembaga pendidikan yang melahirkan generasi penghafal Al-Qur&apos;an,
-              berakhlak mulia, dan memiliki ijazah resmi untuk melanjutkan pendidikan.
-            </p>
+            <p className="muted">{school.vision}</p>
             <h2 style={{ marginTop: 20 }}>Misi</h2>
-            <ul className="muted" style={{ margin: 0 }}>
-              <li>Menyelenggarakan pendidikan kesetaraan Paket A, B, dan C.</li>
-              <li>Membina hafalan Al-Qur&apos;an dan Hadis dengan pendampingan harian.</li>
-              <li>Mendidik kemandirian peserta melalui kehidupan asrama.</li>
-              <li>Melibatkan wali dalam memantau perkembangan peserta didik.</li>
-            </ul>
+            <ol className="muted" style={{ margin: 0 }}>
+              {school.missions.map((mission) => (
+                <li key={mission}>{mission}</li>
+              ))}
+            </ol>
+          </article>
+
+          <article className="card">
+            <h2>Profil resmi</h2>
+            <dl className="kv">
+              <dt>NPSN</dt><dd>{school.npsn}</dd>
+              <dt>Status</dt><dd>{school.status}</dd>
+              <dt>Akreditasi</dt><dd>{school.accreditation}</dd>
+              <dt>Bentuk pendidikan</dt><dd>PKBM</dd>
+              <dt>Yayasan pembina</dt><dd>{school.foundation}</dd>
+              <dt>Telepon</dt><dd>{school.phone}</dd>
+            </dl>
           </article>
 
           <article className="card">
@@ -39,6 +46,9 @@ export default function AboutPage() {
             <p className="muted">{school.address}</p>
             <a href={school.mapUrl} target="_blank" rel="noopener" className="btn btn-outline btn-sm">
               Buka peta
+            </a>
+            <a href={school.officialProfileUrl} target="_blank" rel="noopener" className="btn btn-outline btn-sm" style={{ marginLeft: 8 }}>
+              Profil resmi Kemendikdasmen
             </a>
           </article>
 

@@ -1,21 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
-import { ppdbContacts, school } from "@/content/site";
+import { ppdbContacts, school, socialLinks } from "@/content/site";
 import { getCurrentUser } from "@/lib/auth";
 import { isStaff } from "@/lib/roles";
 
 export const metadata: Metadata = {
   title: {
-    default: `${school.name} — Sekolah & Pesantren`,
-    template: `%s — ${school.name}`,
+    default: `${school.name} | Sekolah dan Pesantren`,
+    template: `%s | ${school.name}`,
   },
-  description: school.tagline,
+  description: school.description,
   metadataBase: new URL("https://budiluhur.fly.dev"),
   icons: { icon: "/logo.webp" },
   openGraph: {
     title: school.name,
-    description: school.tagline,
+    description: school.description,
     type: "website",
   },
 };
@@ -27,6 +27,9 @@ export default async function RootLayout({
   return (
     <html lang="id">
       <body>
+        <a href="#main-content" className="skip-link">
+          Lewati ke konten utama
+        </a>
         <header className="site-header">
           <div className="wrap bar">
             <Link href="/" className="brand">
@@ -58,7 +61,7 @@ export default async function RootLayout({
             </nav>
           </div>
         </header>
-        <main>{children}</main>
+        <main id="main-content">{children}</main>
         <footer className="site-footer">
           <div className="wrap">
             <div className="footer-brand">
@@ -90,6 +93,7 @@ export default async function RootLayout({
                   <li>
                     <a href={`mailto:${school.email}`}>{school.email}</a>
                   </li>
+                  <li>Telepon: {school.phone}</li>
                 </ul>
               </div>
               <div>
@@ -104,6 +108,16 @@ export default async function RootLayout({
                   <li>
                     <Link href="/tentang">Profil lembaga</Link>
                   </li>
+                  <li>
+                    <a href={socialLinks.instagram} target="_blank" rel="noopener">
+                      Instagram resmi
+                    </a>
+                  </li>
+                  <li>
+                    <a href={socialLinks.youtube} target="_blank" rel="noopener">
+                      YouTube resmi
+                    </a>
+                  </li>
                 </ul>
               </div>
             </div>
@@ -111,7 +125,7 @@ export default async function RootLayout({
               <span>
                 © {new Date().getFullYear()} {school.name}
               </span>
-              <span>Sistem sekolah digital — fase 1</span>
+              <span>Sistem sekolah digital, fase 1</span>
             </div>
           </div>
         </footer>

@@ -30,7 +30,7 @@ export function DocumentUpload({ disabled }: { disabled: boolean }) {
           {state.errors?.kind ? <span className="field-error">{state.errors.kind}</span> : null}
         </div>
         <div className="field">
-          <label htmlFor="file">Berkas (PDF, JPG, PNG — maks 2 MB)</label>
+          <label htmlFor="file">Berkas (PDF, JPG, PNG; maks 2 MB)</label>
           <input
             id="file"
             name="file"

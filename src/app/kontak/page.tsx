@@ -44,8 +44,9 @@ export default function ContactPage() {
               ))}
             </article>
             <article className="card">
-              <h3>Email</h3>
-              <p className="muted small">{school.email}</p>
+              <h3>Telepon dan email</h3>
+              <p className="muted small">Telepon: {school.phone}</p>
+              <p className="muted small">Email: {school.email}</p>
             </article>
           </div>
           <article className="card">

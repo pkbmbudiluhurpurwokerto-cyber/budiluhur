@@ -8,38 +8,46 @@ export default async function HomePage() {
   return (
     <>
       <section className="hero">
-        <div className="hero-orbs" aria-hidden="true">
-          <span />
-          <span />
-          <span />
+        <div className="hero-watermark" aria-hidden="true">
+          BL
         </div>
-        <div className="wrap">
-          <p className="eyebrow">Sekolah & Pesantren — Banyumas</p>
-          <h1>Hafalan Al-Qur&apos;an berpadu ijazah resmi</h1>
-          <p className="lead">
-            {school.unit}. Program PAUD sampai Paket C, dengan asrama dan pembinaan tahfidz
-            harian.
-          </p>
-          <div className="hero-actions">
-            <Link href="/ppdb" className="btn">
-              Daftar PPDB
-            </Link>
-            <Link href="/program" className="btn btn-outline">
-              Lihat program
-            </Link>
+        <div className="wrap hero-layout">
+          <div className="hero-copy">
+            <p className="eyebrow">{school.vision}</p>
+            <h1>Hafalan Al-Qur&apos;an berpadu ijazah resmi</h1>
+            <p className="lead">
+              {school.description} Tersedia pendidikan PAUD, TK, Paket A, Paket B, dan Paket C.
+            </p>
+            <div className="hero-actions">
+              <Link href="/ppdb" className="btn">
+                Daftar PPDB
+              </Link>
+              <Link href="/program" className="btn btn-outline">
+                Lihat program
+              </Link>
+            </div>
+            <div className="hero-stats">
+              <div>
+                <strong>6</strong>
+                <span>Program pendidikan</span>
+              </div>
+              <div>
+                <strong>2</strong>
+                <span>Jalur: asrama & non-asrama</span>
+              </div>
+              <div>
+                <strong>{admission.open ? "Buka" : "Tutup"}</strong>
+                <span>Status PPDB saat ini</span>
+              </div>
+            </div>
           </div>
-          <div className="hero-stats">
-            <div>
-              <strong>6</strong>
-              <span>Program pendidikan</span>
-            </div>
-            <div>
-              <strong>2</strong>
-              <span>Jalur: asrama & non-asrama</span>
-            </div>
-            <div>
-              <strong>{admission.open ? "Buka" : "Tutup"}</strong>
-              <span>Status PPDB saat ini</span>
+          <div className="hero-identity" aria-label="Budi Luhur Boarding School">
+            <div className="hero-dossier">
+              <span className="hero-dossier-label">Profil lembaga</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.webp" alt="Logo Budi Luhur" width={120} height={120} />
+              <strong>PKBM Budi Luhur</strong>
+              <span>P9998036 · Akreditasi C</span>
             </div>
           </div>
         </div>
@@ -128,6 +136,23 @@ export default async function HomePage() {
               </>
             )}
           </div>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="official-profile-title">
+        <div className="wrap">
+          <div className="section-head">
+            <p className="eyebrow">Profil resmi</p>
+            <h2 id="official-profile-title">Data lembaga Budi Luhur</h2>
+          </div>
+          <dl className="official-profile-grid">
+            <div><dt>NPSN</dt><dd>{school.npsn}</dd></div>
+            <div><dt>Akreditasi</dt><dd>{school.accreditation}</dd></div>
+            <div><dt>Peserta didik</dt><dd>{school.stats.students}</dd></div>
+            <div><dt>Guru</dt><dd>{school.stats.teachers}</dd></div>
+            <div><dt>Rombongan belajar</dt><dd>{school.stats.groups}</dd></div>
+            <div><dt>Ruang kelas</dt><dd>{school.stats.classrooms}</dd></div>
+          </dl>
         </div>
       </section>
     </>
