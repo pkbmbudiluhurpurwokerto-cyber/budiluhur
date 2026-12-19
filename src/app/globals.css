@@ -51,9 +51,9 @@
   --shadow: 0 8px 24px rgba(7, 30, 22, 0.05);
   --shadow-lg: 0 18px 40px rgba(7, 30, 22, 0.09);
 
-  --font-body: var(--font-sans), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-head: var(--font-display), "Fraunces", Georgia, serif;
-  --font-code: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-head: "Fraunces", Georgia, serif;
+  --font-code: "JetBrains Mono", ui-monospace, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
