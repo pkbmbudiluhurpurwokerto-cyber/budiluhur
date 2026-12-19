@@ -5,6 +5,7 @@ import { ppdbContacts, school, socialLinks } from "@/content/site";
 import { getCurrentUser } from "@/lib/auth";
 import { isStaff } from "@/lib/roles";
 import { ScrollProgress } from "@/components/motion-primitives";
+import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
   title: {
@@ -44,53 +45,13 @@ export default async function RootLayout({
           Lewati ke konten utama
         </a>
         <ScrollProgress />
-        <header className="site-header">
-          <div className="wrap bar">
-            <Link href="/" className="brand">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="brand-logo"
-                src="/logo.webp"
-                alt="Logo PKBM Budi Luhur"
-                width={38}
-                height={38}
-              />
-              <span>
-                PKBM Budi Luhur
-                <small>Purwokerto</small>
-              </span>
-            </Link>
-
-            <nav className="nav" aria-label="Menu utama">
-              <Link href="/">Beranda</Link>
-              <Link href="/tentang">Tentang</Link>
-              <Link href="/program">Program</Link>
-              <Link href="/ppdb">SPMB / PPDB</Link>
-              <Link href="/faq">FAQ</Link>
-              <Link href="/kontak">Kontak</Link>
-            </nav>
-
-            <div className="header-actions">
-              {user ? (
-                <Link
-                  href={isStaff(user.role) ? "/admin" : "/akun"}
-                  className="btn btn-sm btn-header"
-                >
-                  {isStaff(user.role) ? "Dasbor" : user.name.split(" ")[0]}
-                </Link>
-              ) : (
-                <>
-                  <Link href="/masuk" className="nav-login-link">
-                    Masuk
-                  </Link>
-                  <Link href="/ppdb/daftar" className="btn btn-sm btn-header">
-                    Daftar PPDB
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        </header>
+        <SiteHeader
+          user={
+            user
+              ? { name: user.name, isStaff: isStaff(user.role) }
+              : null
+          }
+        />
 
         <main id="main-content">{children}</main>
 
