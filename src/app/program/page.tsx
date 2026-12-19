@@ -11,10 +11,10 @@ export default async function ProgramPage() {
   return (
     <>
       <section className="portal-head">
-        <div className="wrap wrap-narrow">
+        <div className="wrap">
           <p className="eyebrow">Program pendidikan</p>
           <h1>PAUD sampai Paket C</h1>
-          <p className="lead">
+          <p className="lead" style={{ maxWidth: "56ch" }}>
             Setiap program memadukan kurikulum kesetaraan dengan pembinaan tahfidz dan
             kegiatan asrama.
           </p>
@@ -27,7 +27,11 @@ export default async function ProgramPage() {
             {programs.map((program) => {
               const quota = admission.quotas.find((q) => q.program === program.code);
               return (
-                <article className="program-card" key={program.code}>
+                <article
+                  className="program-card"
+                  key={program.code}
+                  id={program.code.toLowerCase().replace(/\s+/g, "-")}
+                >
                   <div className="program-card-top">
                     <span className="program-card-code">{program.age}</span>
                     {quota ? (

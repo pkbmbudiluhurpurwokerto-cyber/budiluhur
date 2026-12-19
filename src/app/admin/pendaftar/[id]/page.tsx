@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireStaff } from "@/lib/guards";
 import { statusLabel, statusTone } from "@/lib/status";
-import { formatBytes, formatDate, formatDateTime } from "@/lib/format";
+import { formatBytes, formatDate, formatDateTime, toWaUrl } from "@/lib/format";
 import { DOCUMENT_KINDS } from "@/lib/validation";
-import { parseFpd } from "@/lib/fpd";
+import { getFpdCompletion, parseFpd } from "@/lib/fpd";
 import { canManage } from "@/lib/roles";
+import { getAdmissionStatus } from "@/lib/admission";
 import { StatusForm } from "@/components/status-form";
+import { AdminHeader } from "@/components/admin-header";
 
-export const metadata: Metadata = { title: "Detail pendaftar" };
+export const metadata: Metadata = { title: "Detail Pendaftar | Admin" };
 
 const docLabel = (kind: string) =>
   DOCUMENT_KINDS.find((item) => item.value === kind)?.label ?? kind;
@@ -23,44 +24,57 @@ export default async function ApplicantDetail({
   const user = await requireStaff();
   const { id } = await params;
 
-  const applicant = await prisma.applicant.findUnique({
-    where: { id },
-    include: {
-      user: { select: { email: true, createdAt: true } },
-      documents: { orderBy: { uploadedAt: "desc" } },
-      history: { orderBy: { createdAt: "desc" }, include: { changedBy: true } },
-      period: true,
-    },
-  });
+  const [applicant, pendingCount, unreadMessages, admission] = await Promise.all([
+    prisma.applicant.findUnique({
+      where: { id },
+      include: {
+        user: { select: { email: true, createdAt: true } },
+        documents: { orderBy: { uploadedAt: "desc" } },
+        history: { orderBy: { createdAt: "desc" }, include: { changedBy: true } },
+        period: true,
+      },
+    }),
+    prisma.applicant.count({ where: { status: { in: ["submitted", "in_review"] } } }),
+    prisma.contactMessage.count({ where: { handled: false } }),
+    getAdmissionStatus(),
+  ]);
   if (!applicant) notFound();
 
   const fpd = parseFpd(applicant.fpdData);
+  const completion = getFpdCompletion(applicant, fpd);
+  const waUrl = toWaUrl(applicant.waNumber);
+  const uploadedKinds = new Set(applicant.documents.map((d) => d.kind));
 
   return (
     <>
-      <section className="portal-head">
-        <div className="wrap">
-          <Link href="/admin" className="small">
-            ← Kembali ke daftar
-          </Link>
-          <div className="spread" style={{ marginTop: 8 }}>
-            <div>
-              <h1 style={{ marginBottom: 4 }}>
-                {applicant.fullName ?? "Tanpa nama"}
-              </h1>
-              <p className="small muted" style={{ margin: 0 }}>
-                <span className="mono">
-                  {applicant.registrationNo ?? "Belum ada nomor"}
-                </span>{" "}
-                · {applicant.user.email}
-              </p>
-            </div>
+      <AdminHeader
+        user={user}
+        activeTab="pendaftar"
+        title={applicant.fullName ?? "Pendaftar Tanpa Nama"}
+        subtitle={`${applicant.registrationNo ?? "Belum bernomor"} · ${applicant.user.email}`}
+        pendingCount={pendingCount}
+        unreadMessages={unreadMessages}
+        admissionOpen={admission.open}
+        backHref="/admin"
+        backLabel="← Kembali ke daftar pendaftar"
+        rightAction={
+          <div className="row" style={{ gap: 8 }}>
             <span className={`badge badge-${statusTone(applicant.status)}`}>
               {statusLabel(applicant.status)}
             </span>
+            {waUrl ? (
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm btn-header"
+              >
+                Chat WA Wali ↗
+              </a>
+            ) : null}
           </div>
-        </div>
-      </section>
+        }
+      />
 
       <section className="section" style={{ paddingTop: 28 }}>
         <div className="wrap portal-grid-wide">
@@ -196,7 +210,8 @@ export default async function ApplicantDetail({
                     fpd.fatherJob,
                     fpd.fatherEducation,
                     fpd.fatherIncome,
-                    fpd.fatherSpecialNeeds && fpd.fatherSpecialNeeds !== "Tidak ada"
+                    fpd.fatherSpecialNeeds &&
+                    fpd.fatherSpecialNeeds !== "Tidak ada"
                       ? `KB: ${fpd.fatherSpecialNeeds}`
                       : "",
                   ]
@@ -214,7 +229,8 @@ export default async function ApplicantDetail({
                     fpd.motherJob,
                     fpd.motherEducation,
                     fpd.motherIncome,
-                    fpd.motherSpecialNeeds && fpd.motherSpecialNeeds !== "Tidak ada"
+                    fpd.motherSpecialNeeds &&
+                    fpd.motherSpecialNeeds !== "Tidak ada"
                       ? `KB: ${fpd.motherSpecialNeeds}`
                       : "",
                   ]
@@ -224,7 +240,9 @@ export default async function ApplicantDetail({
                 <dt>Wali</dt>
                 <dd>
                   {applicant.guardianName || "-"}
-                  {fpd.guardianBirthYear ? ` (Lahir ${fpd.guardianBirthYear})` : ""}
+                  {fpd.guardianBirthYear
+                    ? ` (Lahir ${fpd.guardianBirthYear})`
+                    : ""}
                 </dd>
                 <dt>Detail wali</dt>
                 <dd>
@@ -315,7 +333,58 @@ export default async function ApplicantDetail({
             </article>
           </div>
 
-          <div className="stack">
+          <aside className="stack">
+            <article className="card">
+              <div className="spread" style={{ marginBottom: 10 }}>
+                <h2 style={{ fontSize: "1.08rem", margin: 0 }}>
+                  Ringkasan Kelengkapan
+                </h2>
+                <span className="mono small">
+                  <strong>{completion.percent}%</strong>
+                </span>
+              </div>
+              <div className="admin-mini-rail" style={{ width: "100%", marginBottom: 14 }}>
+                <div
+                  className="admin-mini-fill"
+                  style={{ width: `${completion.percent}%` }}
+                />
+              </div>
+              <div className="stack" style={{ gap: 6 }}>
+                <div className="spread tiny">
+                  <span>Kartu Keluarga (wajib)</span>
+                  <span
+                    className={`badge ${uploadedKinds.has("kk") ? "badge-ok" : "badge-warn"}`}
+                  >
+                    {uploadedKinds.has("kk") ? "Ada" : "Belum"}
+                  </span>
+                </div>
+                <div className="spread tiny">
+                  <span>Akta Lahir (wajib)</span>
+                  <span
+                    className={`badge ${uploadedKinds.has("akta") ? "badge-ok" : "badge-warn"}`}
+                  >
+                    {uploadedKinds.has("akta") ? "Ada" : "Belum"}
+                  </span>
+                </div>
+                <div className="spread tiny">
+                  <span>Ijazah / Rapor</span>
+                  <span
+                    className={`badge ${uploadedKinds.has("ijazah") ? "badge-ok" : "badge-muted"}`}
+                  >
+                    {uploadedKinds.has("ijazah") ? "Ada" : "Kosong"}
+                  </span>
+                </div>
+                <div className="spread tiny">
+                  <span>Pas Foto</span>
+                  <span
+                    className={`badge ${uploadedKinds.has("foto") ? "badge-ok" : "badge-muted"}`}
+                  >
+                    {uploadedKinds.has("foto") ? "Ada" : "Kosong"}
+                  </span>
+                </div>
+              </div>
+            </article>
+
             <article className="card">
               <h2>Ubah status</h2>
               <StatusForm
@@ -349,7 +418,7 @@ export default async function ApplicantDetail({
                 )}
               </ul>
             </article>
-          </div>
+          </aside>
         </div>
       </section>
     </>

@@ -190,7 +190,7 @@ export default async function RootLayout({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Instagram
+                  Instagram ({socialLinks.instagramHandle})
                 </a>
                 <a
                   href={socialLinks.youtube}

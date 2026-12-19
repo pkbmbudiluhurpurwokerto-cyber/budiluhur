@@ -12,20 +12,23 @@ export default async function PpdbPage() {
   return (
     <>
       <section className="portal-head">
-        <div className="wrap wrap-narrow">
+        <div className="wrap">
           <p className="eyebrow">Penerimaan peserta didik baru</p>
-          <h1>{admission.period?.name ?? "PPDB"}</h1>
-          <p className="lead">
-            Pendaftaran dilakukan online. Wali membuat akun, mengisi formulir, lalu mengunggah
-            berkas.
-          </p>
-          <p style={{ marginTop: 14 }}>
-            {admission.open ? (
-              <span className="badge badge-ok">Pendaftaran dibuka</span>
-            ) : (
-              <span className="badge badge-danger">Pendaftaran ditutup</span>
-            )}
-          </p>
+          <div className="spread">
+            <div>
+              <h1>{admission.period?.name ?? "PPDB"}</h1>
+              <p className="lead" style={{ maxWidth: "58ch" }}>
+                Pendaftaran dilakukan online. Wali membuat akun, mengisi formulir Dapodik (F-PD), lalu mengunggah berkas.
+              </p>
+            </div>
+            <div>
+              {admission.open ? (
+                <span className="badge badge-ok">Pendaftaran dibuka</span>
+              ) : (
+                <span className="badge badge-danger">Pendaftaran ditutup</span>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 

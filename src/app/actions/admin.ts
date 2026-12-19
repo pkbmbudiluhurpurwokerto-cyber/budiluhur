@@ -97,7 +97,27 @@ export async function savePeriod(
   }
 
   await writeAudit(user.id, "period.save", "admission_period", period.id);
+  revalidatePath("/admin");
   revalidatePath("/admin/pengaturan");
   revalidatePath("/ppdb");
   return { ok: true, message: "Pengaturan PPDB tersimpan." };
+}
+
+export async function toggleContactHandled(formData: FormData): Promise<void> {
+  const user = await getCurrentUser();
+  if (!user || !canManage(user.role)) return;
+
+  const id = String(formData.get("id") ?? "");
+  const handled = String(formData.get("handled") ?? "") === "true";
+  if (!id) return;
+
+  await prisma.contactMessage.update({
+    where: { id },
+    data: { handled: !handled },
+  });
+
+  await writeAudit(user.id, "contact.toggle", "contact_message", id, {
+    handled: !handled,
+  });
+  revalidatePath("/admin/pesan");
 }

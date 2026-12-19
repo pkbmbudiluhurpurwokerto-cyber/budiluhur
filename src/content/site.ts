@@ -44,7 +44,8 @@ export const ppdbContacts = [
 ];
 
 export const socialLinks = {
-  instagram: "https://www.instagram.com/pkbmbudiluhurpurwokerto/",
+  instagram: "https://www.instagram.com/budiluhur_boardingschool/",
+  instagramHandle: "@budiluhur_boardingschool",
   youtube: "https://www.youtube.com/channel/UCtb94AXWkkQ4A-yiIvf4u7Q",
 };
 
