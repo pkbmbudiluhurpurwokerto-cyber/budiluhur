@@ -32,7 +32,7 @@ export default function AboutPage() {
           <article className="card">
             <h2>Profil resmi</h2>
             <dl className="kv">
-              <dt>NPSN</dt><dd>{school.npsn}</dd>
+              <dt>NPSN</dt><dd className="mono">{school.npsn}</dd>
               <dt>Status</dt><dd>{school.status}</dd>
               <dt>Akreditasi</dt><dd>{school.accreditation}</dd>
               <dt>Bentuk pendidikan</dt><dd>PKBM</dd>
@@ -44,12 +44,14 @@ export default function AboutPage() {
           <article className="card">
             <h2>Lokasi</h2>
             <p className="muted">{school.address}</p>
-            <a href={school.mapUrl} target="_blank" rel="noopener" className="btn btn-outline btn-sm">
-              Buka peta
-            </a>
-            <a href={school.officialProfileUrl} target="_blank" rel="noopener" className="btn btn-outline btn-sm" style={{ marginLeft: 8 }}>
-              Profil resmi Kemendikdasmen
-            </a>
+            <div className="row" style={{ marginTop: 16 }}>
+              <a href={school.mapUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+                Buka peta ↗
+              </a>
+              <a href={school.officialProfileUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
+                Profil resmi Kemendikdasmen ↗
+              </a>
+            </div>
           </article>
 
           <article className="card">

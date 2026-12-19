@@ -30,7 +30,7 @@ export default function ContactPage() {
                   <span className="small">
                     {contact.label}
                     <br />
-                    <span className="muted">{contact.waDisplay}</span>
+                    <span className="muted mono">{contact.waDisplay}</span>
                   </span>
                   <a
                     href={`https://wa.me/${contact.wa}`}

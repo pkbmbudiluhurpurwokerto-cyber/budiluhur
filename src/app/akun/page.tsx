@@ -34,6 +34,35 @@ export default async function ApplicantDashboard() {
   if (!applicant) redirect("/masuk");
 
   const editable = isEditable(applicant.status);
+  const progressSteps = [
+    { label: "Draf & Berkas" },
+    { label: "Terkirim" },
+    { label: "Verifikasi" },
+    { label: "Hasil Seleksi" },
+    { label: "Daftar Ulang" },
+  ];
+  const currentStep = (() => {
+    switch (applicant.status) {
+      case "draft":
+      case "needs_revision":
+        return 0;
+      case "submitted":
+      case "in_review":
+        return 1;
+      case "verified":
+      case "test_scheduled":
+        return 2;
+      case "accepted":
+      case "waitlisted":
+      case "rejected":
+        return 3;
+      case "re_registration":
+      case "enrolled":
+        return 4;
+      default:
+        return 0;
+    }
+  })();
   const values: ApplicantValues = {
     fullName: applicant.fullName ?? "",
     nik: applicant.nik ?? "",
@@ -65,9 +94,14 @@ export default async function ApplicantDashboard() {
                 {applicant.fullName ?? user.name}
               </h1>
               <p className="small muted" style={{ margin: 0 }}>
-                {applicant.registrationNo
-                  ? `Nomor pendaftaran: ${applicant.registrationNo}`
-                  : "Nomor pendaftaran dibuat setelah formulir dikirim."}
+                {applicant.registrationNo ? (
+                  <>
+                    Nomor pendaftaran:{" "}
+                    <strong className="mono">{applicant.registrationNo}</strong>
+                  </>
+                ) : (
+                  "Nomor pendaftaran dibuat setelah formulir dikirim."
+                )}
               </p>
             </div>
             <div className="stack" style={{ justifyItems: "end" }}>
@@ -80,6 +114,24 @@ export default async function ApplicantDashboard() {
                 </button>
               </form>
             </div>
+          </div>
+          <div className="progress-track" aria-label="Tahapan pendaftaran">
+            {progressSteps.map((step, index) => {
+              const stateClass =
+                index < currentStep
+                  ? "is-done"
+                  : index === currentStep
+                  ? "is-current"
+                  : "";
+              return (
+                <div className={`progress-step ${stateClass}`} key={step.label}>
+                  <div className="progress-bar" aria-hidden="true" />
+                  <span>
+                    {index + 1}. {step.label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

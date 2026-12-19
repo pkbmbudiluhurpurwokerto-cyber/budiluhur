@@ -75,23 +75,23 @@ export default async function AdminPage({
       <section className="section" style={{ paddingTop: 28 }}>
         <div className="wrap stack">
           <div className="grid grid-3">
-            <div className="card card-soft">
-              <span className="small muted">Total terkirim</span>
-              <strong style={{ display: "block", fontSize: "1.6rem" }}>
+            <div className="kpi-card">
+              <span className="kpi-label">Total terkirim</span>
+              <strong className="kpi-value">
                 {counts
                   .filter((c) => c.status !== "draft")
                   .reduce((total, c) => total + c._count._all, 0)}
               </strong>
             </div>
-            <div className="card card-soft">
-              <span className="small muted">Perlu diperiksa</span>
-              <strong style={{ display: "block", fontSize: "1.6rem" }}>
+            <div className="kpi-card">
+              <span className="kpi-label">Perlu diperiksa</span>
+              <strong className="kpi-value">
                 {counts.find((c) => c.status === "submitted")?._count._all ?? 0}
               </strong>
             </div>
-            <div className="card card-soft">
-              <span className="small muted">Diterima</span>
-              <strong style={{ display: "block", fontSize: "1.6rem" }}>
+            <div className="kpi-card">
+              <span className="kpi-label">Diterima</span>
+              <strong className="kpi-value">
                 {(counts.find((c) => c.status === "accepted")?._count._all ?? 0) +
                   (counts.find((c) => c.status === "re_registration")?._count._all ?? 0) +
                   (counts.find((c) => c.status === "enrolled")?._count._all ?? 0)}
@@ -142,7 +142,7 @@ export default async function AdminPage({
                   {applicants.map((applicant) => (
                     <tr key={applicant.id}>
                       <td>
-                        <Link href={`/admin/pendaftar/${applicant.id}`}>
+                        <Link href={`/admin/pendaftar/${applicant.id}`} className="mono small">
                           {applicant.registrationNo ?? "Draf"}
                         </Link>
                       </td>

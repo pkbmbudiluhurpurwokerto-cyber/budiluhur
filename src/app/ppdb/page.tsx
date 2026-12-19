@@ -43,11 +43,16 @@ export default async function PpdbPage() {
               <dt>Status</dt>
               <dd>{admission.open ? "Dibuka" : "Ditutup"}</dd>
             </dl>
-            <div className="row" style={{ marginTop: 18 }}>
+            <div className="row" style={{ marginTop: 20 }}>
               {admission.open ? (
-                <Link href="/ppdb/daftar" className="btn">
-                  Daftar sekarang
-                </Link>
+                <>
+                  <Link href="/ppdb/daftar" className="btn">
+                    Daftar sekarang
+                  </Link>
+                  <Link href="/masuk" className="btn btn-outline">
+                    Cek status akun
+                  </Link>
+                </>
               ) : (
                 <Link href="/kontak" className="btn btn-outline">
                   Hubungi admin
@@ -117,7 +122,7 @@ export default async function PpdbPage() {
             <ul className="small">
               {ppdbContacts.map((contact) => (
                 <li key={contact.wa}>
-                  <a href={`https://wa.me/${contact.wa}`} target="_blank" rel="noopener">
+                  <a href={`https://wa.me/${contact.wa}`} target="_blank" rel="noopener noreferrer" className="mono">
                     {contact.waDisplay}
                   </a>
                 </li>

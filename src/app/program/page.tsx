@@ -23,48 +23,49 @@ export default async function ProgramPage() {
 
       <section className="section">
         <div className="wrap">
-          <div className="grid grid-2">
+          <div className="program-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
             {programs.map((program) => {
               const quota = admission.quotas.find((q) => q.program === program.code);
               return (
-                <article className="card" key={program.code}>
-                  <div className="spread">
-                    <h2 style={{ margin: 0 }}>{program.title}</h2>
-                    <span className="badge badge-muted">{program.age}</span>
+                <article className="program-card" key={program.code}>
+                  <div className="program-card-top">
+                    <span className="program-card-code">{program.age}</span>
+                    {quota ? (
+                      <span className={`badge ${quota.full ? "badge-warn" : "badge-info"}`}>
+                        {quota.full ? "Penuh" : `${quota.used}/${quota.quota} kursi`}
+                      </span>
+                    ) : null}
                   </div>
-                  <p className="muted" style={{ marginTop: 10 }}>
-                    {program.summary}
-                  </p>
-                  <ul className="small muted">
+                  <h3>{program.title}</h3>
+                  <p>{program.summary}</p>
+                  <ul className="program-card-points">
                     {program.points.map((point) => (
                       <li key={point}>{point}</li>
                     ))}
                   </ul>
-                  {quota ? (
-                    <p className="small">
-                      Kuota: {quota.used}/{quota.quota} kursi
-                      {quota.full ? (
-                        <span className="badge badge-warn" style={{ marginLeft: 8 }}>
-                          Penuh
-                        </span>
-                      ) : null}
-                    </p>
-                  ) : null}
                 </article>
               );
             })}
           </div>
 
-          <div className="card card-soft" style={{ marginTop: 28 }}>
-            <h2>Syarat pendaftaran</h2>
-            <ul className="muted">
+          <div className="cta-panel" style={{ marginTop: 32 }}>
+            <p className="eyebrow" style={{ color: "#dcc28c" }}>Persyaratan</p>
+            <h3>Syarat pendaftaran SPMB / PPDB</h3>
+            <ul className="facility-list" style={{ marginTop: 14, marginBottom: 22 }}>
               {admissionRequirements.map((item) => (
-                <li key={item}>{item}</li>
+                <li key={item} style={{ color: "#e4ebe7", borderBottomColor: "rgba(255,255,255,0.12)" }}>
+                  {item}
+                </li>
               ))}
             </ul>
-            <Link href="/ppdb" className="btn">
-              Lihat alur PPDB
-            </Link>
+            <div className="row">
+              <Link href="/ppdb/daftar" className="btn btn-cta-light">
+                Daftar sekarang
+              </Link>
+              <Link href="/ppdb" className="btn btn-cta-outline">
+                Lihat alur PPDB
+              </Link>
+            </div>
           </div>
         </div>
       </section>
