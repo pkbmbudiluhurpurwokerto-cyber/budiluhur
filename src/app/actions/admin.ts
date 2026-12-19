@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { canManage } from "@/lib/roles";
+import { canManage, canManageSystem } from "@/lib/roles";
 import { firstErrors, PROGRAMS, statusChangeSchema } from "@/lib/validation";
 import type { FormState } from "@/lib/form";
 import { writeAudit } from "@/lib/audit";
@@ -21,6 +21,10 @@ export async function changeStatus(
     note: String(formData.get("note") ?? "").trim() || undefined,
   });
   if (!parsed.success) return { errors: firstErrors(parsed.error) };
+
+  if (parsed.data.status === "needs_revision" && !parsed.data.note) {
+    return { errors: { note: "Catatan perbaikan wajib diisi agar pendaftar mengetahui data atau berkas yang harus diperbaiki." } };
+  }
 
   const applicant = await prisma.applicant.findUnique({ where: { id: applicantId } });
   if (!applicant) return { message: "Data pendaftar tidak ditemukan." };
@@ -47,6 +51,8 @@ export async function changeStatus(
   });
   revalidatePath("/admin");
   revalidatePath(`/admin/pendaftar/${applicant.id}`);
+  revalidatePath("/akun");
+  revalidatePath("/akun/bukti");
   return { ok: true, message: "Status diperbarui." };
 }
 
@@ -55,7 +61,7 @@ export async function savePeriod(
   formData: FormData,
 ): Promise<FormState> {
   const user = await getCurrentUser();
-  if (!user || !canManage(user.role)) return { message: "Tidak memiliki akses." };
+  if (!user || !canManageSystem(user.role)) return { message: "Tidak memiliki akses." };
 
   const name = String(formData.get("name") ?? "").trim();
   const opensAt = String(formData.get("opensAt") ?? "");

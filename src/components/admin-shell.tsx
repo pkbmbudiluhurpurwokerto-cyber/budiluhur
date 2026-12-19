@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { logoutAction } from "@/app/actions/auth";
-import { ROLE_LABELS, type Role } from "@/lib/roles";
+import { ROLES, ROLE_LABELS, type Role } from "@/lib/roles";
 
 export function AdminShell({
   user,
@@ -14,8 +14,10 @@ export function AdminShell({
   unreadMessages = 0,
   admissionOpen,
   canManage,
+  settingsCanManage = canManage,
   exportStatus,
   searchQuery = "",
+  showSearch = false,
   rightAction,
   children,
 }: {
@@ -27,8 +29,10 @@ export function AdminShell({
   unreadMessages?: number;
   admissionOpen?: boolean;
   canManage: boolean;
+  settingsCanManage?: boolean;
   exportStatus?: string;
   searchQuery?: string;
+  showSearch?: boolean;
   rightAction?: ReactNode;
   children: ReactNode;
 }) {
@@ -39,8 +43,26 @@ export function AdminShell({
     setMobileOpen(false);
   }, [activeTab, title]);
 
+  const isHead = user.role === ROLES.KEPALA_SEKOLAH;
+  const isPanitia = user.role === ROLES.PANITIA_PPDB;
+  const portalLabel = isHead
+    ? "Portal Pengawas PPDB"
+    : isPanitia
+      ? "Portal Panitia PPDB"
+      : "Portal Operator";
+  const applicantLabel = isHead
+    ? "Ringkasan Pendaftar"
+    : isPanitia
+      ? "Verifikasi Pendaftar"
+      : "Pendaftar PPDB";
+  const navigationLabel = isHead
+    ? "Ringkasan & Laporan"
+    : isPanitia
+      ? "Kerja Panitia"
+      : "Manajemen PPDB";
+
   return (
-    <div className={`admin-layout ${collapsed ? "is-collapsed" : ""}`}>
+    <div className={`admin-layout role-${user.role} ${collapsed ? "is-collapsed" : ""}`}>
       {/* Mobile Sidebar Backdrop */}
       {mobileOpen ? (
         <div
@@ -61,7 +83,7 @@ export function AdminShell({
             <img src="/logo.webp" alt="Logo Budi Luhur" width={34} height={34} />
             <div className="admin-brand-text">
               <strong>Budi Luhur</strong>
-              <span>Portal Operator</span>
+              <span>{portalLabel}</span>
             </div>
           </Link>
           <button
@@ -77,33 +99,35 @@ export function AdminShell({
 
         <nav className="admin-side-nav">
           <div className="admin-side-group">
-            <span className="admin-side-label">Manajemen PPDB</span>
+            <span className="admin-side-label">{navigationLabel}</span>
             <Link
               href="/admin"
               className={`admin-side-link ${activeTab === "pendaftar" ? "is-active" : ""}`}
               onClick={() => setMobileOpen(false)}
             >
-              <span className="admin-side-text">Pendaftar PPDB</span>
+              <span className="admin-side-text">{applicantLabel}</span>
               {pendingCount > 0 ? (
                 <span className="admin-side-badge">{pendingCount}</span>
               ) : null}
             </Link>
 
-            <Link
-              href="/admin/pesan"
-              className={`admin-side-link ${activeTab === "pesan" ? "is-active" : ""}`}
-              onClick={() => setMobileOpen(false)}
-            >
-              <span className="admin-side-text">Pesan Kontak</span>
-              {unreadMessages > 0 ? (
-                <span className="admin-side-badge is-warn">{unreadMessages}</span>
-              ) : null}
-            </Link>
+            {!isHead && !isPanitia ? (
+              <Link
+                href="/admin/pesan"
+                className={`admin-side-link ${activeTab === "pesan" ? "is-active" : ""}`}
+                onClick={() => setMobileOpen(false)}
+              >
+                <span className="admin-side-text">Pesan Kontak</span>
+                {unreadMessages > 0 ? (
+                  <span className="admin-side-badge is-warn">{unreadMessages}</span>
+                ) : null}
+              </Link>
+            ) : null}
           </div>
 
           <div className="admin-side-group">
             <span className="admin-side-label">Sistem &amp; Ekspor</span>
-            {canManage ? (
+            {settingsCanManage ? (
               <Link
                 href="/admin/pengaturan"
                 className={`admin-side-link ${activeTab === "pengaturan" ? "is-active" : ""}`}
@@ -119,12 +143,14 @@ export function AdminShell({
               </Link>
             ) : null}
 
-            <a
-              href={`/api/admin/export-fpd${exportStatus ? `?status=${encodeURIComponent(exportStatus)}` : ""}`}
-              className="admin-side-link"
-            >
-              <span className="admin-side-text">Ekspor CSV F-PD ↓</span>
-            </a>
+            {!isHead ? (
+              <a
+                href={`/api/admin/export-fpd${exportStatus ? `?status=${encodeURIComponent(exportStatus)}` : ""}`}
+                className="admin-side-link"
+              >
+                <span className="admin-side-text">Ekspor CSV F-PD ↓</span>
+              </a>
+            ) : null}
 
             <Link href="/" className="admin-side-link">
               <span className="admin-side-text">Lihat Website Publik ↗</span>
@@ -166,15 +192,17 @@ export function AdminShell({
           </div>
 
           <div className="admin-topbar-right">
-            <form action="/admin" method="get" className="admin-global-search">
-              <input
-                type="search"
-                name="q"
-                defaultValue={searchQuery}
-                placeholder="Cari nama, no. daftar, NISN..."
-                aria-label="Pencarian cepat pendaftar"
-              />
-            </form>
+            {showSearch && activeTab === "pendaftar" ? (
+              <form action="/admin" method="get" className="admin-global-search">
+                <input
+                  type="search"
+                  name="q"
+                  defaultValue={searchQuery}
+                  placeholder="Cari nama, no. daftar, NISN..."
+                  aria-label="Pencarian cepat pendaftar"
+                />
+              </form>
+            ) : null}
             {rightAction}
           </div>
         </header>

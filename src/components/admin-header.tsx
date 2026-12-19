@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { logoutAction } from "@/app/actions/auth";
-import { canManage, ROLE_LABELS, type Role } from "@/lib/roles";
+import { canManageSystem, ROLE_LABELS, ROLES, type Role } from "@/lib/roles";
 
 export async function AdminHeader({
   user,
@@ -27,7 +27,9 @@ export async function AdminHeader({
   exportStatus?: string;
   rightAction?: React.ReactNode;
 }) {
-  const manager = canManage(user.role);
+  const settingsManager = canManageSystem(user.role);
+  const isHead = user.role === ROLES.KEPALA_SEKOLAH;
+  const isPanitia = user.role === ROLES.PANITIA_PPDB;
 
   return (
     <section className="portal-head admin-head">
@@ -52,12 +54,14 @@ export async function AdminHeader({
 
           <div className="row" style={{ gap: 10 }}>
             {rightAction}
-            <a
-              href={`/api/admin/export-fpd${exportStatus ? `?status=${encodeURIComponent(exportStatus)}` : ""}`}
-              className="btn btn-sm admin-btn-subtle"
-            >
-              Ekspor CSV F-PD ↓
-            </a>
+            {!isHead ? (
+              <a
+                href={`/api/admin/export-fpd${exportStatus ? `?status=${encodeURIComponent(exportStatus)}` : ""}`}
+                className="btn btn-sm admin-btn-subtle"
+              >
+                Ekspor CSV F-PD ↓
+              </a>
+            ) : null}
             <form action={logoutAction}>
               <button className="btn btn-sm admin-btn-logout" type="submit">
                 Keluar
@@ -77,17 +81,19 @@ export async function AdminHeader({
             ) : null}
           </Link>
 
-          <Link
-            href="/admin/pesan"
-            className={`admin-nav-item ${activeTab === "pesan" ? "is-active" : ""}`}
-          >
-            <span>Pesan Kontak</span>
-            {unreadMessages > 0 ? (
-              <span className="admin-nav-pill is-amber">{unreadMessages}</span>
-            ) : null}
-          </Link>
+          {!isHead && !isPanitia ? (
+            <Link
+              href="/admin/pesan"
+              className={`admin-nav-item ${activeTab === "pesan" ? "is-active" : ""}`}
+            >
+              <span>Pesan Kontak</span>
+              {unreadMessages > 0 ? (
+                <span className="admin-nav-pill is-amber">{unreadMessages}</span>
+              ) : null}
+            </Link>
+          ) : null}
 
-          {manager ? (
+          {settingsManager ? (
             <Link
               href="/admin/pengaturan"
               className={`admin-nav-item ${activeTab === "pengaturan" ? "is-active" : ""}`}

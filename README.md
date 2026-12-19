@@ -66,3 +66,15 @@ kemudian `next start`.
 
 Catatan: SQLite memakai satu mesin dan satu volume. Cukup untuk skala sekolah.
 Bila nanti butuh beberapa mesin, pindah ke PostgreSQL (lihat `docs/keputusan.md`).
+
+## Peran pengguna
+
+| Peran | Akses utama |
+|---|---|
+| Super Admin | Semua fitur, periode/kuota, pendaftar, pesan, dan konfigurasi akun |
+| Admin TU | Mengelola periode/kuota, pendaftar, validasi, status, dan pesan |
+| Panitia PPDB | Melihat dan memvalidasi pendaftar serta mengubah status pendaftaran |
+| Kepala Sekolah | Melihat dasbor, pendaftar, dan laporan tanpa mengubah konfigurasi |
+| Pendaftar | Mengisi F-PD, mengunggah berkas, mengirim dan memantau pendaftaran |
+
+Role disimpan pada field `role` tabel `User` dan harus berupa salah satu dari nilai di atas.

@@ -7,7 +7,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// role: super_admin | admin_tu | kepala_sekolah | pendaftar
+// role: super_admin | admin_tu | panitia_ppdb | kepala_sekolah | pendaftar
 model User {
   id           String   @id @default(cuid())
   email        String   @unique

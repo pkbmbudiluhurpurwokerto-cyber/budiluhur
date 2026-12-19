@@ -79,9 +79,17 @@ export function StatusForm({
         <textarea
           id="note"
           name="note"
-          placeholder="Contoh: Berkas KK buram, mohon unggah ulang atau jadwal tes hari Senin..."
+          required={selectedStatus === "needs_revision"}
+          placeholder={
+            selectedStatus === "needs_revision"
+              ? "Wajib: sebutkan berkas atau data yang harus diperbaiki..."
+              : "Contoh: Berkas KK buram, mohon unggah ulang atau jadwal tes hari Senin..."
+          }
           style={{ minHeight: 84 }}
         />
+        {state.errors?.note ? (
+          <span className="field-error">{state.errors.note}</span>
+        ) : null}
       </div>
 
       {confirming ? (

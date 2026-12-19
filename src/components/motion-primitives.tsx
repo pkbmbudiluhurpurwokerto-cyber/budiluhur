@@ -28,7 +28,7 @@ export function Reveal({
   children: ReactNode;
   className?: string;
   delay?: number;
-  direction?: "up" | "down" | "left" | "right" | "scale";
+  direction?: "up" | "down" | "left" | "right" | "scale" | "mask" | "blur";
   style?: CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -308,5 +308,67 @@ export function CopyNpsnBar({
         </a>
       </div>
     </div>
+  );
+}
+
+/**
+ * Letter wave text effect (SSR-safe & reduced-motion friendly).
+ */
+export function LetterWave({
+  text,
+  className = "",
+}: {
+  text: string;
+  className?: string;
+}) {
+  return (
+    <span className={`letter-wave ${className}`} aria-label={text}>
+      {Array.from(text).map((char, index) => (
+        <span
+          aria-hidden="true"
+          key={`${char}-${index}`}
+          style={{ "--letter-index": index } as CSSProperties}
+        >
+          {char === " " ? "\u00A0" : char}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Text morphing effect (SSR-safe & reduced-motion friendly).
+ */
+export function TextMorph({
+  text,
+  className = "",
+}: {
+  text: string;
+  className?: string;
+}) {
+  const [displayText, setDisplayText] = useState(text);
+  const [morphing, setMorphing] = useState(false);
+
+  useEffect(() => {
+    if (text === displayText) return;
+    if (prefersReducedMotion()) {
+      setDisplayText(text);
+      setMorphing(false);
+      return;
+    }
+
+    setMorphing(true);
+    const timeout = window.setTimeout(() => {
+      setDisplayText(text);
+      setMorphing(false);
+    }, 180);
+
+    return () => window.clearTimeout(timeout);
+  }, [text, displayText]);
+
+  return (
+    <span className={`text-morph ${morphing ? "is-morphing" : ""} ${className}`}>
+      {displayText}
+    </span>
   );
 }

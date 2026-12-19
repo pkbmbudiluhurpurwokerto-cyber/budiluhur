@@ -7,7 +7,7 @@ import { statusLabel, statusTone } from "@/lib/status";
 import { formatBytes, formatDate, formatDateTime, toWaUrl } from "@/lib/format";
 import { DOCUMENT_KINDS } from "@/lib/validation";
 import { getFpdCompletion, parseFpd } from "@/lib/fpd";
-import { canManage } from "@/lib/roles";
+import { canManage, canManageSystem } from "@/lib/roles";
 import { getAdmissionStatus } from "@/lib/admission";
 import { StatusForm } from "@/components/status-form";
 import { AdminShell } from "@/components/admin-shell";
@@ -67,6 +67,7 @@ export default async function ApplicantDetail({
       unreadMessages={unreadMessages}
       admissionOpen={admission.open}
       canManage={manager}
+      settingsCanManage={canManageSystem(user.role)}
       rightAction={
         <div className="row" style={{ gap: 8 }}>
           <Link href="/admin" className="btn btn-ghost btn-sm">

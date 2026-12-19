@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireStaff } from "@/lib/guards";
 import { formatDateTime, toWaUrl } from "@/lib/format";
-import { canManage } from "@/lib/roles";
+import { canManage, canManageSystem, ROLES } from "@/lib/roles";
 import { getAdmissionStatus } from "@/lib/admission";
 import { toggleContactHandled } from "@/app/actions/admin";
 import { AdminShell } from "@/components/admin-shell";
@@ -15,6 +16,9 @@ export default async function AdminMessagesPage({
   searchParams: Promise<{ filter?: string }>;
 }) {
   const user = await requireStaff();
+  if (user.role !== ROLES.SUPER_ADMIN && user.role !== ROLES.ADMIN_TU) {
+    redirect("/admin");
+  }
   const { filter } = await searchParams;
   const showAll = filter === "semua";
 
@@ -31,6 +35,10 @@ export default async function AdminMessagesPage({
 
   const manager = canManage(user.role);
 
+  if (!manager) {
+    redirect("/");
+  }
+
   return (
     <AdminShell
       user={user}
@@ -41,6 +49,7 @@ export default async function AdminMessagesPage({
       unreadMessages={unreadCount}
       admissionOpen={admission.open}
       canManage={manager}
+      settingsCanManage={canManageSystem(user.role)}
     >
       <div className="stack">
         <div className="admin-chips">

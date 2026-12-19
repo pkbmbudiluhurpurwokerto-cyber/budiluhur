@@ -7,7 +7,7 @@ import {
   school,
 } from "@/content/site";
 import { getAdmissionStatus } from "@/lib/admission";
-import { CountUp, Reveal } from "@/components/motion-primitives";
+import { CountUp, LetterWave, Reveal } from "@/components/motion-primitives";
 
 export default async function HomePage() {
   const admission = await getAdmissionStatus();
@@ -20,7 +20,7 @@ export default async function HomePage() {
           <div className="hero-split-copy">
             {/* Maksimal 1 status badge di atas judul utama */}
             <span
-              className={`hero-status-badge hero-stagger-1 ${
+              className={`hero-status-badge spring-pop hero-stagger-1 ${
                 admission.open ? "is-open" : "is-closed"
               }`}
             >
@@ -30,11 +30,15 @@ export default async function HomePage() {
                 : "Pendaftaran Gelombang Ini Ditutup"}
             </span>
 
-            <h1 className="hero-editorial-title hero-stagger-2">
-              Belajar seimbang:{" "}
-              <span className="serif-italic">akademik, karakter</span>
-              &amp; Al-Qur&apos;an
-            </h1>
+            <Reveal direction="mask" delay={120}>
+              <h1 className="hero-editorial-title hero-stagger-2">
+                Belajar seimbang:{" "}
+                <span className="serif-italic highlighter-wipe">
+                  <LetterWave text="akademik, karakter" />
+                </span>
+                {" "}&amp; Al-Qur&apos;an
+              </h1>
+            </Reveal>
 
             <p className="hero-editorial-lead hero-stagger-3">
               {school.description} Pilih <strong>sekolah harian non-asrama</strong>{" "}

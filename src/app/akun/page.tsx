@@ -13,6 +13,7 @@ import { FinalizeForm } from "@/components/finalize-form";
 import { DeleteDocButton } from "@/components/delete-doc-button";
 import { logoutAction } from "@/app/actions/auth";
 import { isStaff } from "@/lib/roles";
+import { ApplicantStatusSync } from "@/components/applicant-status-sync";
 
 export const metadata: Metadata = { title: "Portal Pendaftar" };
 
@@ -214,7 +215,7 @@ export default async function ApplicantDashboard() {
       <section className="section" style={{ paddingTop: 28 }}>
         <div className="wrap stack" style={{ gap: 22 }}>
           {/* Prominent Status Guidance Banner */}
-          <div className={`status-banner is-${guidance.tone}`}>
+          <div className={`status-banner spring-pop is-${guidance.tone}`}>
             <div className="spread" style={{ gap: 16 }}>
               <div>
                 <strong style={{ display: "block", fontSize: "1.02rem", marginBottom: 4 }}>
@@ -232,6 +233,13 @@ export default async function ApplicantDashboard() {
               </div>
             </div>
           </div>
+
+          <ApplicantStatusSync
+            status={applicant.status}
+            statusLabel={statusLabel(applicant.status)}
+            note={applicant.history[0]?.note}
+            updatedAt={applicant.history[0]?.createdAt}
+          />
 
           <div className="portal-grid-wide">
             <article className="card">

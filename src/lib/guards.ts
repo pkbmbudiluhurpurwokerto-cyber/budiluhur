@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { getCurrentUser, type SessionUser } from "./auth";
-import { canManage, isStaff } from "./roles";
+import { canManageSystem, isStaff } from "./roles";
 
 export async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
@@ -17,6 +17,6 @@ export async function requireStaff(): Promise<SessionUser> {
 
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await requireUser();
-  if (!canManage(user.role)) redirect("/admin");
+  if (!canManageSystem(user.role)) redirect("/admin");
   return user;
 }

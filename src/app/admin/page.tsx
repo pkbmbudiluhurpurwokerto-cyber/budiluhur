@@ -7,8 +7,9 @@ import { formatDateTime, toWaUrl } from "@/lib/format";
 import { PROGRAMS } from "@/lib/validation";
 import { getFpdCompletion, parseFpd } from "@/lib/fpd";
 import { getAdmissionStatus } from "@/lib/admission";
-import { canManage } from "@/lib/roles";
+import { canManage, canManageSystem, ROLES } from "@/lib/roles";
 import { AdminShell } from "@/components/admin-shell";
+import { CountUp } from "@/components/motion-primitives";
 
 export const metadata: Metadata = { title: "Dasbor Admin PPDB" };
 
@@ -141,25 +142,43 @@ export default async function AdminPage({
     return qs ? `/admin?${qs}` : "/admin";
   };
 
+  const roleTitle =
+    user.role === ROLES.PANITIA_PPDB
+      ? "Verifikasi Pendaftar PPDB"
+      : user.role === ROLES.KEPALA_SEKOLAH
+      ? "Ringkasan Pendaftar PPDB"
+      : "Pendaftar PPDB";
+
+  const roleSubtitle =
+    user.role === ROLES.PANITIA_PPDB
+      ? "Periksa berkas, catatan revisi, dan status calon peserta didik."
+      : user.role === ROLES.KEPALA_SEKOLAH
+      ? "Pantau perkembangan penerimaan dan laporan PPDB secara ringkas."
+      : `${admission.period?.name ?? "Periode aktif"} · Kelola berkas & status siswa baru`;
+
   return (
     <AdminShell
       user={user}
       activeTab="pendaftar"
-      title="Pendaftar PPDB"
-      subtitle={`${admission.period?.name ?? "Periode aktif"} · Kelola berkas & status siswa baru`}
+      title={roleTitle}
+      subtitle={roleSubtitle}
       pendingCount={pendingReview}
       unreadMessages={unreadMessages}
       admissionOpen={admission.open}
       canManage={canManage(user.role)}
+      settingsCanManage={canManageSystem(user.role)}
       exportStatus={activeStatus || undefined}
       searchQuery={q ?? ""}
+      showSearch
       rightAction={
-        <a
-          href={`/api/admin/export-fpd${activeStatus ? `?status=${encodeURIComponent(activeStatus)}` : ""}`}
-          className="btn btn-sm btn-outline"
-        >
-          Ekspor CSV F-PD ↓
-        </a>
+        canManage(user.role) ? (
+          <a
+            href={`/api/admin/export-fpd${activeStatus ? `?status=${encodeURIComponent(activeStatus)}` : ""}`}
+            className="btn btn-sm btn-outline"
+          >
+            Ekspor CSV F-PD ↓
+          </a>
+        ) : null
       }
     >
       <div className="stack" style={{ gap: 20 }}>
@@ -167,28 +186,36 @@ export default async function AdminPage({
         <div className="grid grid-4" style={{ gap: 14 }}>
           <div className="kpi-card">
             <span className="kpi-label">Total terkirim</span>
-            <strong className="kpi-value tabular">{totalSubmitted}</strong>
+            <strong className="kpi-value tabular">
+              <CountUp value={totalSubmitted} />
+            </strong>
             <span className="tiny muted">Pendaftar masuk</span>
           </div>
           <div
             className={`kpi-card ${pendingReview > 0 ? "kpi-highlight" : ""}`}
           >
             <span className="kpi-label">Menunggu verifikasi</span>
-            <strong className="kpi-value tabular">{pendingReview}</strong>
+            <strong className="kpi-value tabular">
+              <CountUp value={pendingReview} />
+            </strong>
             <span className="tiny muted tabular">
               {countFor("submitted")} baru · {countFor("in_review")} diperiksa
             </span>
           </div>
           <div className="kpi-card">
             <span className="kpi-label">Diterima &amp; aktif</span>
-            <strong className="kpi-value tabular">{totalAccepted}</strong>
+            <strong className="kpi-value tabular">
+              <CountUp value={totalAccepted} />
+            </strong>
             <span className="tiny muted tabular">
               {countFor("enrolled")} siswa aktif
             </span>
           </div>
           <div className="kpi-card">
             <span className="kpi-label">Masih draf</span>
-            <strong className="kpi-value tabular">{totalDrafts}</strong>
+            <strong className="kpi-value tabular">
+              <CountUp value={totalDrafts} />
+            </strong>
             <span className="tiny muted">Belum klik kirim</span>
           </div>
         </div>
@@ -205,7 +232,7 @@ export default async function AdminPage({
                   <Link
                     key={item.key || "all"}
                     href={buildFilterHref(item.key)}
-                    className={`admin-chip ${isActive ? "is-active" : ""}`}
+                    className={`admin-chip ${isActive ? "is-active spring-pop" : ""}`}
                   >
                     <span>{item.label}</span>
                     <span className="admin-chip-count tabular">{count}</span>

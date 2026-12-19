@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/guards";
 import { getActivePeriod, getAdmissionStatus } from "@/lib/admission";
 import { formatDateTime } from "@/lib/format";
-import { canManage } from "@/lib/roles";
+import { canManageSystem } from "@/lib/roles";
 import { PeriodForm } from "@/components/period-form";
 import { AdminShell } from "@/components/admin-shell";
 
@@ -27,11 +27,19 @@ export default async function SettingsPage() {
       pendingCount={pendingCount}
       unreadMessages={unreadMessages}
       admissionOpen={admission.open}
-      canManage={canManage(user.role)}
+      canManage={canManageSystem(user.role)}
     >
       <div className="portal-grid-wide">
-        <article className="card">
-          <h2>Periode &amp; Kuota</h2>
+        <article className="card period-settings-card spring-pop">
+          <div className="period-card-heading">
+            <div>
+              <span className="period-card-eyebrow">Konfigurasi penerimaan</span>
+              <h2>Periode &amp; Kuota</h2>
+            </div>
+            <span className={`period-live-dot ${admission.open ? "is-live" : ""}`}>
+              <span />{admission.open ? "Aktif" : "Tidak aktif"}
+            </span>
+          </div>
           <PeriodForm
             initial={{
               id: period?.id ?? "",
@@ -51,32 +59,29 @@ export default async function SettingsPage() {
         </article>
 
         <aside className="stack">
-          <article className="card">
-            <div className="spread" style={{ marginBottom: 12 }}>
-              <h2 style={{ fontSize: "1.05rem", margin: 0 }}>Status Aktif</h2>
-              <span
-                className={`badge ${admission.open ? "badge-ok" : "badge-danger"}`}
-              >
-                {admission.open ? "Pendaftaran Dibuka" : "Ditutup"}
+          <article className="card period-summary-card">
+            <div className="period-summary-heading">
+              <div>
+                <span className="period-card-eyebrow">Ringkasan</span>
+                <h2>Status aktif</h2>
+              </div>
+              <span className={`period-status-pill ${admission.open ? "is-open" : "is-closed"}`}>
+                <span />{admission.open ? "Dibuka" : "Ditutup"}
               </span>
             </div>
-            <dl className="kv" style={{ gridTemplateColumns: "100px 1fr" }}>
-              <dt>Periode</dt>
-              <dd>{period?.name ?? "-"}</dd>
-              <dt>Buka</dt>
-              <dd className="tabular">{formatDateTime(period?.opensAt)}</dd>
-              <dt>Tutup</dt>
-              <dd className="tabular">{formatDateTime(period?.closesAt)}</dd>
+            <dl className="period-summary-list">
+              <div><dt>Periode</dt><dd>{period?.name ?? "Belum diatur"}</dd></div>
+              <div><dt>Mulai</dt><dd className="tabular">{formatDateTime(period?.opensAt)}</dd></div>
+              <div><dt>Selesai</dt><dd className="tabular">{formatDateTime(period?.closesAt)}</dd></div>
             </dl>
           </article>
 
-          <article className="card card-soft">
-            <h3>Panduan Aktivasi</h3>
-            <p className="small muted" style={{ margin: 0 }}>
-              Pendaftaran online terbuka apabila kotak{" "}
-              <strong>Terima pendaftaran baru</strong> dicentang dan waktu saat
-              ini berada di antara tanggal buka dan tanggal tutup.
-            </p>
+          <article className="card period-guide-card">
+            <div className="period-guide-icon" aria-hidden="true">i</div>
+            <div>
+              <h3>Panduan aktivasi</h3>
+              <p>Pendaftaran terbuka saat status aktif sekaligus waktu saat ini berada di antara jadwal mulai dan selesai.</p>
+            </div>
           </article>
         </aside>
       </div>

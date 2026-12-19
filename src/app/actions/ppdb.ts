@@ -172,8 +172,8 @@ export async function submitApplication(
   }
 
   const year = new Date().getFullYear();
-  const count = await prisma.applicant.count({ where: { registrationNo: { not: null } } });
-  const registrationNo = `BL-${year}-${String(count + 1).padStart(4, "0")}`;
+  const registrationNo = ctx.applicant.registrationNo ??
+    `BL-${year}-${String((await prisma.applicant.count({ where: { registrationNo: { not: null } } })) + 1).padStart(4, "0")}`;
 
   await prisma.$transaction([
     prisma.applicant.update({
@@ -196,6 +196,7 @@ export async function submitApplication(
   });
   revalidatePath("/akun");
   revalidatePath("/admin");
+  revalidatePath(`/admin/pendaftar/${ctx.applicant.id}`);
   return {
     ok: true,
     message: `Pendaftaran terkirim. Nomor pendaftaran: ${registrationNo}.`,

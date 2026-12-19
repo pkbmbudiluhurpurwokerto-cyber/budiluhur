@@ -18,15 +18,31 @@ async function main() {
 
   const admin = await prisma.user.upsert({
     where: { email: adminEmail },
-    update: {},
+    update: {
+      name: adminName,
+      role: "super_admin",
+      passwordHash: hashPassword(adminPassword),
+    },
     create: {
       email: adminEmail,
       name: adminName,
-      role: "admin_tu",
+      role: "super_admin",
       passwordHash: hashPassword(adminPassword),
     },
   });
   console.log(`Admin siap: ${admin.email}`);
+
+  const panitiaEmail = process.env.PANITIA_PPDB_EMAIL?.trim().toLowerCase();
+  const panitiaPassword = process.env.PANITIA_PPDB_PASSWORD;
+  const panitiaName = process.env.PANITIA_PPDB_NAME?.trim() || "Panitia PPDB";
+  if (panitiaEmail && panitiaPassword) {
+    const panitia = await prisma.user.upsert({
+      where: { email: panitiaEmail },
+      update: { name: panitiaName, role: "panitia_ppdb", passwordHash: hashPassword(panitiaPassword) },
+      create: { email: panitiaEmail, name: panitiaName, role: "panitia_ppdb", passwordHash: hashPassword(panitiaPassword) },
+    });
+    console.log(`Panitia PPDB siap: ${panitia.email}`);
+  }
 
   let period = await prisma.admissionPeriod.findFirst({
     orderBy: { createdAt: "desc" },
