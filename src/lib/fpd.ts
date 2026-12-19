@@ -36,7 +36,6 @@ export const LIVING_TYPES = [
   "Kost",
   "Asrama",
   "Panti asuhan",
-  "Pesantren",
   "Lainnya",
 ] as const;
 
@@ -117,7 +116,7 @@ export const SCHOLARSHIP_TYPES = [
   "Anak miskin / KIP",
   "Pendidikan",
   "Unggulan",
-  "Yayasan / Pondok",
+  "Yayasan / lembaga",
   "Lainnya",
 ] as const;
 

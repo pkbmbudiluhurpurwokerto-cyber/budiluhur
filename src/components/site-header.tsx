@@ -11,9 +11,9 @@ type HeaderUser = {
 
 const NAV_ITEMS = [
   { href: "/", label: "Beranda" },
-  { href: "/tentang", label: "Tentang" },
+  { href: "/tentang", label: "Profil" },
   { href: "/program", label: "Program" },
-  { href: "/ppdb", label: "SPMB / PPDB" },
+  { href: "/ppdb", label: "Info PPDB" },
   { href: "/faq", label: "FAQ" },
   { href: "/kontak", label: "Kontak" },
 ] as const;
@@ -22,12 +22,10 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  // Close drawer automatically on route change
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
 
-  // Close on Escape & lock body scroll when drawer is open on mobile
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -41,6 +39,11 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
       document.body.style.overflow = prevOverflow;
     };
   }, [open]);
+
+  // Admin portal uses its own dedicated Collapsible Sidebar + Topbar
+  if (pathname.startsWith("/admin")) {
+    return null;
+  }
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -56,8 +59,8 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
             className="brand-logo"
             src="/logo.webp"
             alt="Logo PKBM Budi Luhur"
-            width={38}
-            height={38}
+            width={40}
+            height={40}
           />
           <span>
             PKBM Budi Luhur
@@ -65,7 +68,7 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
           </span>
         </Link>
 
-        {/* Desktop navigation */}
+        {/* Desktop navigation (max 6 items) */}
         <nav className="nav" aria-label="Menu utama">
           {NAV_ITEMS.map((item) => (
             <Link
@@ -85,20 +88,19 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
               href={user.isStaff ? "/admin" : "/akun"}
               className="btn btn-sm btn-header"
             >
-              {user.isStaff ? "Dasbor" : user.name.split(" ")[0]}
+              {user.isStaff ? "Dasbor Admin" : `Portal ${user.name.split(" ")[0]}`}
             </Link>
           ) : (
             <>
               <Link href="/masuk" className="nav-login-link">
-                Masuk
+                Login Portal
               </Link>
-              <Link href="/ppdb/daftar" className="btn btn-sm btn-header">
+              <Link href="/ppdb/daftar" className="btn btn-sm btn-header-accent">
                 Daftar PPDB
               </Link>
             </>
           )}
 
-          {/* Mobile Hamburger Button */}
           <button
             type="button"
             className="menu-toggle"
@@ -116,7 +118,6 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
         </div>
       </div>
 
-      {/* Mobile Backdrop */}
       {open ? (
         <div
           className="mobile-nav-backdrop"
@@ -125,7 +126,6 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
         />
       ) : null}
 
-      {/* Mobile Slide-down Drawer */}
       <div
         id="mobile-nav-drawer"
         className={`mobile-drawer ${open ? "is-open" : ""}`}
@@ -152,7 +152,7 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
           {user ? (
             <Link
               href={user.isStaff ? "/admin" : "/akun"}
-              className="btn btn-header"
+              className="btn btn-header-accent"
               style={{ width: "100%" }}
               onClick={() => setOpen(false)}
             >
@@ -162,7 +162,7 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
             <>
               <Link
                 href="/ppdb/daftar"
-                className="btn btn-header"
+                className="btn btn-header-accent"
                 style={{ width: "100%" }}
                 onClick={() => setOpen(false)}
               >
@@ -170,11 +170,11 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
               </Link>
               <Link
                 href="/masuk"
-                className="btn mobile-btn-secondary"
+                className="btn btn-outline"
                 style={{ width: "100%" }}
                 onClick={() => setOpen(false)}
               >
-                Masuk Akun
+                Login Portal
               </Link>
             </>
           )}

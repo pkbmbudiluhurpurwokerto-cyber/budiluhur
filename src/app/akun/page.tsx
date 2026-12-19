@@ -6,18 +6,84 @@ import { requireUser } from "@/lib/guards";
 import { isEditable, statusLabel, statusTone } from "@/lib/status";
 import { toDateInput, formatDateTime, formatBytes } from "@/lib/format";
 import { DOCUMENT_KINDS } from "@/lib/validation";
-import { parseFpd } from "@/lib/fpd";
+import { getFpdCompletion, parseFpd } from "@/lib/fpd";
 import { ApplicantForm, type ApplicantValues } from "@/components/applicant-form";
 import { DocumentUpload } from "@/components/document-upload";
 import { FinalizeForm } from "@/components/finalize-form";
-import { deleteDocument } from "@/app/actions/ppdb";
+import { DeleteDocButton } from "@/components/delete-doc-button";
 import { logoutAction } from "@/app/actions/auth";
 import { isStaff } from "@/lib/roles";
 
-export const metadata: Metadata = { title: "Akun pendaftar" };
+export const metadata: Metadata = { title: "Portal Pendaftar" };
 
 const docLabel = (kind: string) =>
   DOCUMENT_KINDS.find((item) => item.value === kind)?.label ?? kind;
+
+function getStatusGuidance(status: string, hasRequiredDocs: boolean) {
+  switch (status) {
+    case "draft":
+      return {
+        tone: hasRequiredDocs ? "info" : "warn",
+        title: hasRequiredDocs
+          ? "Formulir & berkas dasar siap dikirim"
+          : "Langkah berikutnya: lengkapi biodata & unggah KK + Akta Lahir",
+        desc: hasRequiredDocs
+          ? "Pastikan seluruh 7 langkah F-PD sudah benar dan pernyataan di Langkah 7 dicentang, lalu klik Kirim Pendaftaran."
+          : "Isi Formulir Peserta Didik (F-PD) di bawah secara bertahap dan unggah Kartu Keluarga serta Akta Lahir.",
+      };
+    case "needs_revision":
+      return {
+        tone: "warn",
+        title: "Ada catatan perbaikan dari panitia sekolah",
+        desc: "Silakan periksa catatan di Riwayat Status, perbaiki data atau berkas yang diminta, lalu kirim ulang.",
+      };
+    case "submitted":
+    case "in_review":
+      return {
+        tone: "info",
+        title: "Berkas Anda sedang diverifikasi panitia PPDB",
+        desc: "Tim Tata Usaha sedang memeriksa kesesuaian data dan dokumen. Pantau halaman ini atau WhatsApp wali untuk pembaruan.",
+      };
+    case "verified":
+    case "test_scheduled":
+      return {
+        tone: "info",
+        title: "Berkas terverifikasi — ikuti tahap wawancara / tes",
+        desc: "Panitia akan menghubungi nomor WhatsApp wali untuk jadwal wawancara dan penentuan penempatan.",
+      };
+    case "accepted":
+    case "re_registration":
+      return {
+        tone: "ok",
+        title: "Selamat! Anda dinyatakan diterima di PKBM Budi Luhur",
+        desc: "Silakan cetak bukti pendaftaran dan unggah bukti daftar ulang (jika ada) atau hubungi Tata Usaha sekolah.",
+      };
+    case "enrolled":
+      return {
+        tone: "ok",
+        title: "Pendaftaran selesai — berstatus Siswa Aktif",
+        desc: "Selamat bergabung di PKBM Budi Luhur Purwokerto. Anda tetap dapat mencetak bukti pendaftaran dari halaman ini.",
+      };
+    case "waitlisted":
+      return {
+        tone: "warn",
+        title: "Anda masuk dalam daftar tunggu",
+        desc: "Panitia akan menghubungi wali apabila tersedia kursi pada program yang dipilih.",
+      };
+    case "rejected":
+      return {
+        tone: "danger",
+        title: "Mohon maaf, pendaftaran belum dapat diterima",
+        desc: "Silakan baca catatan panitia atau hubungi bagian Tata Usaha sekolah untuk informasi lebih lanjut.",
+      };
+    default:
+      return {
+        tone: "info",
+        title: statusLabel(status),
+        desc: "Pantau terus perkembangan pendaftaran Anda di portal ini.",
+      };
+  }
+}
 
 export default async function ApplicantDashboard() {
   const user = await requireUser();
@@ -36,22 +102,25 @@ export default async function ApplicantDashboard() {
 
   const editable = isEditable(applicant.status);
   const initialFpd = parseFpd(applicant.fpdData);
+  const docKinds = new Set(applicant.documents.map((d) => d.kind));
+  const hasRequiredDocs = docKinds.has("kk") && docKinds.has("akta");
+  const guidance = getStatusGuidance(applicant.status, hasRequiredDocs);
 
   const progressSteps = [
-    { label: "Draf & F-PD" },
-    { label: "Terkirim" },
-    { label: "Verifikasi" },
-    { label: "Hasil Seleksi" },
-    { label: "Daftar Ulang" },
+    { label: "1. Isi Biodata" },
+    { label: "2. Unggah Berkas" },
+    { label: "3. Verifikasi Panitia" },
+    { label: "4. Pengumuman" },
+    { label: "5. Daftar Ulang" },
   ];
+
   const currentStep = (() => {
     switch (applicant.status) {
       case "draft":
       case "needs_revision":
-        return 0;
+        return hasRequiredDocs ? 1 : 0;
       case "submitted":
       case "in_review":
-        return 1;
       case "verified":
       case "test_scheduled":
         return 2;
@@ -87,31 +156,34 @@ export default async function ApplicantDashboard() {
     specialNeeds: applicant.specialNeeds ?? "Tidak ada",
   };
 
+  const completion = getFpdCompletion(values, initialFpd);
+
   return (
     <>
       <section className="portal-head">
         <div className="wrap">
           <div className="spread">
             <div>
-              <p className="eyebrow">Portal Pendaftar · F-PD Dapodik</p>
+              <p className="eyebrow">Portal Siswa Baru (PPDB)</p>
               <h1 style={{ marginBottom: 6 }}>
                 {applicant.fullName ?? user.name}
               </h1>
-              <p className="small muted" style={{ margin: 0 }}>
-                {applicant.registrationNo ? (
-                  <>
-                    Nomor pendaftaran:{" "}
-                    <strong className="mono">{applicant.registrationNo}</strong>
-                  </>
-                ) : (
-                  "Nomor pendaftaran dibuat otomatis setelah formulir dikirim."
-                )}
+              <p className="small muted tabular" style={{ margin: 0 }}>
+                {applicant.registrationNo
+                  ? `Nomor pendaftaran: ${applicant.registrationNo}`
+                  : "Nomor pendaftaran dibuat otomatis setelah formulir dikirim."}
+                {applicant.program ? ` · ${applicant.program}` : ""}
               </p>
             </div>
-            <div className="stack" style={{ justifyItems: "end" }}>
+            <div className="row" style={{ gap: 10 }}>
               <span className={`badge badge-${statusTone(applicant.status)}`}>
                 {statusLabel(applicant.status)}
               </span>
+              {applicant.registrationNo ? (
+                <Link href="/akun/bukti" className="btn btn-sm btn-accent">
+                  Cetak Bukti Daftar
+                </Link>
+              ) : null}
               <form action={logoutAction}>
                 <button className="btn btn-ghost btn-sm" type="submit">
                   Keluar
@@ -131,9 +203,7 @@ export default async function ApplicantDashboard() {
               return (
                 <div className={`progress-step ${stateClass}`} key={step.label}>
                   <div className="progress-bar" aria-hidden="true" />
-                  <span>
-                    {index + 1}. {step.label}
-                  </span>
+                  <span>{step.label}</span>
                 </div>
               );
             })}
@@ -141,113 +211,128 @@ export default async function ApplicantDashboard() {
         </div>
       </section>
 
-      <section className="section" style={{ paddingTop: 32 }}>
-        <div className="wrap portal-grid-wide">
-          <article className="card">
-            <h2>Formulir Peserta Didik (F-PD)</h2>
-            <p className="small muted" style={{ marginBottom: 18 }}>
-              Lengkapi 7 bagian sesuai format resmi Dapodik. Anda dapat berpindah
-              langkah tanpa kehilangan isian, lalu tekan{" "}
-              <strong>Simpan data F-PD</strong> kapan saja.
-            </p>
-            <ApplicantForm
-              initialValues={values}
-              initialFpd={initialFpd}
-              disabled={!editable}
-            />
-          </article>
-
-          <div className="stack">
-            <article className="card">
-              <h2>Status pendaftaran</h2>
-              <ul className="timeline small">
-                {applicant.history.length === 0 ? (
-                  <li>
-                    <strong>Draf</strong>
-                    <div className="muted">Formulir belum dikirim.</div>
-                  </li>
-                ) : (
-                  applicant.history.map((item) => (
-                    <li key={item.id}>
-                      <strong>{statusLabel(item.toStatus)}</strong>
-                      <div className="muted tiny">
-                        {formatDateTime(item.createdAt)}
-                      </div>
-                      {item.note ? (
-                        <div className="muted small">{item.note}</div>
-                      ) : null}
-                    </li>
-                  ))
-                )}
-              </ul>
-              <div style={{ marginTop: 14 }}>
-                {editable ? <FinalizeForm disabled={false} /> : null}
+      <section className="section" style={{ paddingTop: 28 }}>
+        <div className="wrap stack" style={{ gap: 22 }}>
+          {/* Prominent Status Guidance Banner */}
+          <div className={`status-banner is-${guidance.tone}`}>
+            <div className="spread" style={{ gap: 16 }}>
+              <div>
+                <strong style={{ display: "block", fontSize: "1.02rem", marginBottom: 4 }}>
+                  {guidance.title}
+                </strong>
+                <p className="small" style={{ margin: 0 }}>
+                  {guidance.desc}
+                </p>
               </div>
-              {applicant.status === "needs_revision" ? (
-                <div className="alert alert-warn small" style={{ marginTop: 12 }}>
-                  Admin meminta perbaikan. Ubah data atau berkas, simpan, lalu
-                  kirim ulang.
+              <div className="tabular small" style={{ textAlign: "right", flexShrink: 0 }}>
+                <strong>Kelengkapan F-PD: {completion.percent}%</strong>
+                <div className="tiny muted">
+                  Berkas wajib: {hasRequiredDocs ? "Lengkap" : "Belum lengkap"}
                 </div>
-              ) : null}
+              </div>
+            </div>
+          </div>
+
+          <div className="portal-grid-wide">
+            <article className="card">
+              <h2>Formulir Peserta Didik (F-PD)</h2>
+              <p className="small muted" style={{ marginBottom: 18 }}>
+                Lengkapi 7 bagian formulir bertahap sesuai standar Dapodik
+                sekolah. Anda dapat berpindah langkah kapan saja lalu tekan{" "}
+                <strong>Simpan data F-PD</strong>.
+              </p>
+              <ApplicantForm
+                initialValues={values}
+                initialFpd={initialFpd}
+                disabled={!editable}
+              />
             </article>
 
-            <article className="card">
-              <h2>Berkas</h2>
-              <p className="small muted">
-                Wajib sebelum kirim: <strong>Kartu Keluarga</strong> dan{" "}
-                <strong>Akta Lahir</strong>. Format PDF, JPG, atau PNG, maks 2
-                MB.
-              </p>
-              {applicant.documents.length === 0 ? (
-                <p className="small muted">Belum ada berkas terunggah.</p>
-              ) : (
-                <div>
-                  {applicant.documents.map((doc) => (
-                    <div className="doc-row" key={doc.id}>
-                      <div>
-                        <strong className="small">{docLabel(doc.kind)}</strong>
-                        <div className="tiny muted">
-                          {doc.originalName} · {formatBytes(doc.size)} ·{" "}
-                          {formatDateTime(doc.uploadedAt)}
+            <div className="stack">
+              <article className="card">
+                <h2>Kirim &amp; Riwayat Status</h2>
+                <ul className="timeline small">
+                  {applicant.history.length === 0 ? (
+                    <li>
+                      <strong>Draf</strong>
+                      <div className="muted">Formulir belum dikirim.</div>
+                    </li>
+                  ) : (
+                    applicant.history.map((item) => (
+                      <li key={item.id}>
+                        <strong>{statusLabel(item.toStatus)}</strong>
+                        <div className="muted tiny">
+                          {formatDateTime(item.createdAt)}
+                        </div>
+                        {item.note ? (
+                          <div className="muted small">{item.note}</div>
+                        ) : null}
+                      </li>
+                    ))
+                  )}
+                </ul>
+                <div style={{ marginTop: 14 }}>
+                  {editable ? <FinalizeForm disabled={false} /> : null}
+                </div>
+              </article>
+
+              <article className="card">
+                <h2>Unggah Berkas</h2>
+                <p className="small muted">
+                  Wajib sebelum kirim: <strong>Kartu Keluarga</strong> dan{" "}
+                  <strong>Akta Lahir</strong>. Format PDF, JPG, atau PNG, maks
+                  2 MB.
+                </p>
+                {applicant.documents.length === 0 ? (
+                  <p className="small muted">Belum ada berkas terunggah.</p>
+                ) : (
+                  <div>
+                    {applicant.documents.map((doc) => (
+                      <div className="doc-row" key={doc.id}>
+                        <div>
+                          <strong className="small">{docLabel(doc.kind)}</strong>
+                          <div className="tiny muted">
+                            {doc.originalName} · {formatBytes(doc.size)} ·{" "}
+                            {formatDateTime(doc.uploadedAt)}
+                          </div>
+                        </div>
+                        <div className="row" style={{ gap: 8 }}>
+                          <a
+                            className="btn btn-ghost btn-sm"
+                            href={`/api/dokumen/${doc.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Lihat
+                          </a>
+                          {editable ? (
+                            <DeleteDocButton
+                              id={doc.id}
+                              label={docLabel(doc.kind)}
+                            />
+                          ) : null}
                         </div>
                       </div>
-                      <div className="row" style={{ gap: 8 }}>
-                        <a
-                          className="btn btn-ghost btn-sm"
-                          href={`/api/dokumen/${doc.id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Lihat
-                        </a>
-                        {editable ? (
-                          <form action={deleteDocument}>
-                            <input type="hidden" name="id" value={doc.id} />
-                            <button className="btn btn-danger btn-sm" type="submit">
-                              Hapus
-                            </button>
-                          </form>
-                        ) : null}
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+                )}
+                <div style={{ marginTop: 18 }}>
+                  <DocumentUpload disabled={!editable} />
                 </div>
-              )}
-              <div style={{ marginTop: 18 }}>
-                <DocumentUpload disabled={!editable} />
-              </div>
-            </article>
+              </article>
 
-            <article className="card card-soft">
-              <h3>Butuh bantuan?</h3>
-              <p className="small muted">
-                Hubungi admin TU lewat halaman <Link href="/kontak">kontak</Link>{" "}
-                atau WhatsApp panitia dengan menyebutkan nomor pendaftaran Anda.
-              </p>
-              <p className="tiny muted mono" style={{ margin: 0 }}>
-                Periode: {applicant.period?.name ?? "-"}
-              </p>
-            </article>
+              <article className="card card-soft">
+                <h3>Butuh bantuan?</h3>
+                <p className="small muted">
+                  Hubungi admin Tata Usaha lewat halaman{" "}
+                  <Link href="/kontak">Kontak</Link> atau tombol WhatsApp
+                  sekolah dengan menyebutkan nomor pendaftaran Anda.
+                </p>
+                <p className="tiny muted tabular" style={{ margin: 0 }}>
+                  Periode: {applicant.period?.name ?? "-"}
+                </p>
+              </article>
+            </div>
           </div>
         </div>
       </section>

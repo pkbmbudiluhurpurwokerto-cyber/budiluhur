@@ -254,7 +254,7 @@ export function ApplicantForm({
                     checked={base.boarding !== "tidak"}
                     onChange={() => setBaseField("boarding", "ya")}
                   />
-                  Asrama (Pondok)
+                  Asrama Sekolah
                 </label>
                 <label>
                   <input
