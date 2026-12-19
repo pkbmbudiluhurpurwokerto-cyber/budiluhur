@@ -57,6 +57,12 @@ export default async function AdminPage({
               </p>
             </div>
             <div className="row">
+              <a
+                href={`/api/admin/export-fpd${status ? `?status=${encodeURIComponent(status)}` : ""}`}
+                className="btn btn-outline btn-sm"
+              >
+                Ekspor CSV F-PD ↓
+              </a>
               {canManage(user.role) ? (
                 <Link href="/admin/pengaturan" className="btn btn-ghost btn-sm">
                   Pengaturan PPDB

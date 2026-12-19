@@ -4,6 +4,7 @@ import "./globals.css";
 import { ppdbContacts, school, socialLinks } from "@/content/site";
 import { getCurrentUser } from "@/lib/auth";
 import { isStaff } from "@/lib/roles";
+import { ScrollProgress } from "@/components/motion-primitives";
 
 export const metadata: Metadata = {
   title: {
@@ -34,7 +35,7 @@ export default async function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
       </head>
@@ -42,6 +43,7 @@ export default async function RootLayout({
         <a href="#main-content" className="skip-link">
           Lewati ke konten utama
         </a>
+        <ScrollProgress />
         <header className="site-header">
           <div className="wrap bar">
             <Link href="/" className="brand">
@@ -50,8 +52,8 @@ export default async function RootLayout({
                 className="brand-logo"
                 src="/logo.webp"
                 alt="Logo PKBM Budi Luhur"
-                width={40}
-                height={40}
+                width={38}
+                height={38}
               />
               <span>
                 PKBM Budi Luhur
@@ -74,7 +76,7 @@ export default async function RootLayout({
                   href={isStaff(user.role) ? "/admin" : "/akun"}
                   className="btn btn-sm btn-header"
                 >
-                  {user.name.split(" ")[0]}
+                  {isStaff(user.role) ? "Dasbor" : user.name.split(" ")[0]}
                 </Link>
               ) : (
                 <>
@@ -82,7 +84,7 @@ export default async function RootLayout({
                     Masuk
                   </Link>
                   <Link href="/ppdb/daftar" className="btn btn-sm btn-header">
-                    Daftar
+                    Daftar PPDB
                   </Link>
                 </>
               )}
@@ -95,7 +97,7 @@ export default async function RootLayout({
         <footer className="site-footer">
           <div className="wrap">
             <div className="footer-top">
-              <div className="footer-identity">
+              <div>
                 <div className="footer-brand">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/logo.webp" alt="" width={44} height={44} />
@@ -106,7 +108,8 @@ export default async function RootLayout({
                 </div>
                 <p className="footer-summary">{school.tagline}</p>
                 <p className="footer-meta mono">
-                  NPSN {school.npsn} · Akreditasi {school.accreditation} · {school.status}
+                  NPSN {school.npsn} · Akreditasi {school.accreditation} ·{" "}
+                  {school.status}
                 </p>
               </div>
 
@@ -142,7 +145,7 @@ export default async function RootLayout({
                       <Link href="/ppdb">Informasi SPMB / PPDB</Link>
                     </li>
                     <li>
-                      <Link href="/ppdb/daftar">Formulir Online</Link>
+                      <Link href="/ppdb/daftar">Formulir Online (F-PD)</Link>
                     </li>
                     <li>
                       <Link href="/masuk">Portal Akun</Link>

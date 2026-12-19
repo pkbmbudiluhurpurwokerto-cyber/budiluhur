@@ -73,6 +73,7 @@ model Applicant {
   boarding       Boolean   @default(true)
   uniformSize    String?
   specialNeeds   String?
+  fpdData        String?
 
   status         String    @default("draft")
   submittedAt    DateTime?

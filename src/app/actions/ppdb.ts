@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { applicantSchema, DOCUMENT_KINDS, firstErrors } from "@/lib/validation";
+import { EMPTY_FPD, fpdSchema, parseFpd } from "@/lib/fpd";
 import type { FormState } from "@/lib/form";
 import { isEditable } from "@/lib/status";
 import { saveUpload } from "@/lib/uploads";
@@ -13,7 +14,9 @@ import { getAdmissionStatus } from "@/lib/admission";
 async function currentApplicant() {
   const user = await getCurrentUser();
   if (!user || user.role !== "pendaftar" || !user.applicantId) return null;
-  const applicant = await prisma.applicant.findUnique({ where: { id: user.applicantId } });
+  const applicant = await prisma.applicant.findUnique({
+    where: { id: user.applicantId },
+  });
   if (!applicant) return null;
   return { user, applicant };
 }
@@ -52,7 +55,35 @@ export async function saveApplicant(
 
   const parsed = applicantSchema.safeParse(raw);
   if (!parsed.success) {
-    return { errors: firstErrors(parsed.error), values: raw, message: "Periksa kembali isian bertanda merah." };
+    return {
+      errors: firstErrors(parsed.error),
+      values: raw,
+      message: "Periksa kembali kolom wajib yang belum lengkap atau salah format.",
+    };
+  }
+
+  let fpdParsed = EMPTY_FPD;
+  const rawFpdJson = formData.get("fpdJson");
+  if (typeof rawFpdJson === "string" && rawFpdJson.length > 0) {
+    try {
+      const json = JSON.parse(rawFpdJson);
+      const checked = fpdSchema.safeParse({ ...EMPTY_FPD, ...(json ?? {}) });
+      if (!checked.success) {
+        return {
+          errors: firstErrors(checked.error),
+          values: raw,
+          message: "Sebagian data tambahan Dapodik F-PD belum valid. Periksa kembali isian.",
+        };
+      }
+      fpdParsed = checked.data;
+    } catch {
+      return {
+        values: raw,
+        message: "Format data formulir F-PD tidak valid. Coba simpan ulang.",
+      };
+    }
+  } else {
+    fpdParsed = parseFpd(ctx.applicant.fpdData);
   }
 
   const data = parsed.data;
@@ -76,12 +107,15 @@ export async function saveApplicant(
       boarding: data.boarding === "ya",
       uniformSize: data.uniformSize ?? null,
       specialNeeds: data.specialNeeds ?? null,
+      fpdData: JSON.stringify(fpdParsed),
     },
   });
 
   await writeAudit(ctx.user.id, "applicant.update", "applicant", ctx.applicant.id);
   revalidatePath("/akun");
-  return { ok: true, message: "Data tersimpan." };
+  revalidatePath("/admin");
+  revalidatePath(`/admin/pendaftar/${ctx.applicant.id}`);
+  return { ok: true, message: "Seluruh data formulir F-PD berhasil disimpan." };
 }
 
 export async function submitApplication(
@@ -104,10 +138,28 @@ export async function submitApplication(
     return { message: `Kuota program ${quota.program} sudah penuh. Hubungi admin.` };
   }
 
-  const required = ["fullName", "birthPlace", "birthDate", "gender", "address", "email", "fatherName", "motherName", "program"] as const;
+  const required = [
+    "fullName",
+    "birthPlace",
+    "birthDate",
+    "gender",
+    "address",
+    "email",
+    "fatherName",
+    "motherName",
+    "program",
+  ] as const;
   const missing = required.filter((field) => !ctx.applicant[field]);
   if (missing.length > 0) {
-    return { message: "Lengkapi dulu data diri dan data orang tua." };
+    return { message: "Lengkapi dulu data diri dan data orang tua, lalu tekan Simpan." };
+  }
+
+  const fpd = parseFpd(ctx.applicant.fpdData);
+  if (!fpd.dataTruthConfirmed) {
+    return {
+      message:
+        "Centang pernyataan kebenaran data di Langkah 7 (Data Periodik) lalu simpan formulir sebelum mengirim.",
+    };
   }
 
   const docs = await prisma.document.findMany({
@@ -133,7 +185,7 @@ export async function submitApplication(
         applicantId: ctx.applicant.id,
         fromStatus: ctx.applicant.status,
         toStatus: "submitted",
-        note: "Dikirim oleh pendaftar.",
+        note: "Dikirim oleh pendaftar (Formulir Dapodik F-PD).",
         changedById: ctx.user.id,
       },
     }),
@@ -143,7 +195,11 @@ export async function submitApplication(
     registrationNo,
   });
   revalidatePath("/akun");
-  return { ok: true, message: `Pendaftaran terkirim. Nomor pendaftaran: ${registrationNo}.` };
+  revalidatePath("/admin");
+  return {
+    ok: true,
+    message: `Pendaftaran terkirim. Nomor pendaftaran: ${registrationNo}.`,
+  };
 }
 
 export async function uploadDocument(

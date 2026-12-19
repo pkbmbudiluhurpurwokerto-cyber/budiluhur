@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/guards";
 import { statusLabel, statusTone } from "@/lib/status";
 import { formatBytes, formatDate, formatDateTime } from "@/lib/format";
 import { DOCUMENT_KINDS } from "@/lib/validation";
+import { parseFpd } from "@/lib/fpd";
 import { canManage } from "@/lib/roles";
 import { StatusForm } from "@/components/status-form";
 
@@ -33,6 +34,8 @@ export default async function ApplicantDetail({
   });
   if (!applicant) notFound();
 
+  const fpd = parseFpd(applicant.fpdData);
+
   return (
     <>
       <section className="portal-head">
@@ -42,9 +45,14 @@ export default async function ApplicantDetail({
           </Link>
           <div className="spread" style={{ marginTop: 8 }}>
             <div>
-              <h1 style={{ marginBottom: 4 }}>{applicant.fullName ?? "Tanpa nama"}</h1>
+              <h1 style={{ marginBottom: 4 }}>
+                {applicant.fullName ?? "Tanpa nama"}
+              </h1>
               <p className="small muted" style={{ margin: 0 }}>
-                {applicant.registrationNo ?? "Belum ada nomor"} · {applicant.user.email}
+                <span className="mono">
+                  {applicant.registrationNo ?? "Belum ada nomor"}
+                </span>{" "}
+                · {applicant.user.email}
               </p>
             </div>
             <span className={`badge badge-${statusTone(applicant.status)}`}>
@@ -55,47 +63,227 @@ export default async function ApplicantDetail({
       </section>
 
       <section className="section" style={{ paddingTop: 28 }}>
-        <div className="wrap grid grid-2" style={{ alignItems: "start" }}>
+        <div className="wrap portal-grid-wide">
           <div className="stack">
             <article className="card">
-              <h2>Data pendaftar</h2>
+              <h2>Identitas &amp; Program (F-PD)</h2>
               <dl className="kv">
-                <dt>Program</dt>
-                <dd>{applicant.program ?? "-"}</dd>
+                <dt>Program / Tingkat</dt>
+                <dd>
+                  {applicant.program ?? "-"}
+                  {fpd.tingkat ? ` · ${fpd.tingkat}` : ""}
+                </dd>
+                <dt>Tempat tinggal</dt>
+                <dd>{applicant.boarding ? "Asrama" : "Non-asrama"}</dd>
+                <dt>Ukuran seragam</dt>
+                <dd>{applicant.uniformSize || "-"}</dd>
                 <dt>Tempat, tanggal lahir</dt>
                 <dd>
                   {applicant.birthPlace ?? "-"}, {formatDate(applicant.birthDate)}
                 </dd>
                 <dt>Jenis kelamin</dt>
-                <dd>{applicant.gender === "P" ? "Perempuan" : applicant.gender === "L" ? "Laki-laki" : "-"}</dd>
+                <dd>
+                  {applicant.gender === "P"
+                    ? "Perempuan"
+                    : applicant.gender === "L"
+                    ? "Laki-laki"
+                    : "-"}
+                </dd>
+                <dt>Agama</dt>
+                <dd>{fpd.religion || "-"}</dd>
                 <dt>NIK</dt>
-                <dd>{applicant.nik ?? "-"}</dd>
+                <dd className="mono">{applicant.nik || "-"}</dd>
                 <dt>NISN</dt>
-                <dd>{applicant.nisn ?? "-"}</dd>
-                <dt>Alamat</dt>
-                <dd>{applicant.address ?? "-"}</dd>
-                <dt>WhatsApp wali</dt>
-                <dd>{applicant.waNumber ?? "-"}</dd>
-                <dt>Email</dt>
-                <dd>{applicant.email ?? "-"}</dd>
-                <dt>Ayah</dt>
-                <dd>{applicant.fatherName ?? "-"}</dd>
-                <dt>Ibu</dt>
-                <dd>{applicant.motherName ?? "-"}</dd>
-                <dt>Wali</dt>
-                <dd>{applicant.guardianName ?? "-"}</dd>
+                <dd className="mono">{applicant.nisn || "-"}</dd>
+                <dt>No. Reg Akta Lahir</dt>
+                <dd className="mono">{fpd.aktaRegNo || "-"}</dd>
+                <dt>Berkebutuhan khusus</dt>
+                <dd>{applicant.specialNeeds || "-"}</dd>
                 <dt>Sekolah asal</dt>
-                <dd>{applicant.previousSchool ?? "-"}</dd>
-                <dt>Tempat tinggal</dt>
-                <dd>{applicant.boarding ? "Asrama" : "Non-asrama"}</dd>
-                <dt>Ukuran seragam</dt>
-                <dd>{applicant.uniformSize ?? "-"}</dd>
-                <dt>Kebutuhan khusus</dt>
-                <dd>{applicant.specialNeeds ?? "-"}</dd>
+                <dd>
+                  {applicant.previousSchool || "-"}
+                  {fpd.previousSchoolNpsn
+                    ? ` (NPSN: ${fpd.previousSchoolNpsn})`
+                    : ""}
+                </dd>
+                <dt>No. Seri Ijazah</dt>
+                <dd className="mono">{fpd.ijazahNo || "-"}</dd>
+                <dt>No. Seri SKHUN</dt>
+                <dd className="mono">{fpd.skhunNo || "-"}</dd>
+                <dt>No. Ujian Nasional</dt>
+                <dd className="mono">{fpd.unNo || "-"}</dd>
                 <dt>Periode</dt>
                 <dd>{applicant.period?.name ?? "-"}</dd>
                 <dt>Dikirim</dt>
                 <dd>{formatDateTime(applicant.submittedAt)}</dd>
+              </dl>
+            </article>
+
+            <article className="card">
+              <h2>Alamat &amp; Transportasi</h2>
+              <dl className="kv">
+                <dt>Alamat jalan</dt>
+                <dd>{applicant.address || "-"}</dd>
+                <dt>Dusun / RT / RW</dt>
+                <dd>
+                  {fpd.dusun || "-"} · RT {fpd.rt || "-"} / RW {fpd.rw || "-"}
+                </dd>
+                <dt>Desa / Kelurahan</dt>
+                <dd>
+                  {fpd.village || "-"}
+                  {fpd.postalCode ? ` (${fpd.postalCode})` : ""}
+                </dd>
+                <dt>Kecamatan</dt>
+                <dd>{fpd.district || "-"}</dd>
+                <dt>Kabupaten / Kota</dt>
+                <dd>{fpd.city || "-"}</dd>
+                <dt>Provinsi</dt>
+                <dd>{fpd.province || "-"}</dd>
+                <dt>Jenis tinggal</dt>
+                <dd>{fpd.livingType || "-"}</dd>
+                <dt>Transportasi</dt>
+                <dd>{fpd.transport || "-"}</dd>
+                <dt>Telp Rumah / WA</dt>
+                <dd className="mono">
+                  {fpd.homePhone || "-"} / {applicant.waNumber || "-"}
+                </dd>
+                <dt>Email</dt>
+                <dd>{applicant.email || "-"}</dd>
+                <dt>Koordinat</dt>
+                <dd className="mono">
+                  {fpd.latitude || "-"}, {fpd.longitude || "-"}
+                </dd>
+              </dl>
+            </article>
+
+            <article className="card">
+              <h2>Bantuan Sosial, PIP &amp; KIP</h2>
+              <dl className="kv">
+                <dt>No. KKS</dt>
+                <dd className="mono">{fpd.kksNo || "-"}</dd>
+                <dt>Penerima KPS / PKH</dt>
+                <dd>
+                  {fpd.isKpsRecipient === "ya"
+                    ? `Ya (${fpd.kpsNo || "-"})`
+                    : "Tidak"}
+                </dd>
+                <dt>Usulan Layak PIP</dt>
+                <dd>
+                  {fpd.isPipEligible === "ya"
+                    ? `Ya — ${fpd.pipReason || "-"}`
+                    : "Tidak"}
+                </dd>
+                <dt>Penerima KIP</dt>
+                <dd>
+                  {fpd.isKipRecipient === "ya"
+                    ? `Ya · ${fpd.kipNo || "-"} (${fpd.kipName || "-"})`
+                    : `Tidak${fpd.kipRejectReason ? ` (${fpd.kipRejectReason})` : ""}`}
+                </dd>
+              </dl>
+            </article>
+
+            <article className="card">
+              <h2>Data Orang Tua &amp; Wali</h2>
+              <dl className="kv">
+                <dt>Ayah kandung</dt>
+                <dd>
+                  {applicant.fatherName || "-"}
+                  {fpd.fatherBirthYear ? ` (Lahir ${fpd.fatherBirthYear})` : ""}
+                </dd>
+                <dt>Detail ayah</dt>
+                <dd>
+                  {[
+                    fpd.fatherJob,
+                    fpd.fatherEducation,
+                    fpd.fatherIncome,
+                    fpd.fatherSpecialNeeds && fpd.fatherSpecialNeeds !== "Tidak ada"
+                      ? `KB: ${fpd.fatherSpecialNeeds}`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "-"}
+                </dd>
+                <dt>Ibu kandung</dt>
+                <dd>
+                  {applicant.motherName || "-"}
+                  {fpd.motherBirthYear ? ` (Lahir ${fpd.motherBirthYear})` : ""}
+                </dd>
+                <dt>Detail ibu</dt>
+                <dd>
+                  {[
+                    fpd.motherJob,
+                    fpd.motherEducation,
+                    fpd.motherIncome,
+                    fpd.motherSpecialNeeds && fpd.motherSpecialNeeds !== "Tidak ada"
+                      ? `KB: ${fpd.motherSpecialNeeds}`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "-"}
+                </dd>
+                <dt>Wali</dt>
+                <dd>
+                  {applicant.guardianName || "-"}
+                  {fpd.guardianBirthYear ? ` (Lahir ${fpd.guardianBirthYear})` : ""}
+                </dd>
+                <dt>Detail wali</dt>
+                <dd>
+                  {[fpd.guardianJob, fpd.guardianEducation, fpd.guardianIncome]
+                    .filter(Boolean)
+                    .join(" · ") || "-"}
+                </dd>
+              </dl>
+            </article>
+
+            <article className="card">
+              <h2>Data Periodik, Prestasi &amp; Beasiswa</h2>
+              <dl className="kv">
+                <dt>Tinggi / Berat</dt>
+                <dd className="mono">
+                  {fpd.heightCm || "-"} cm / {fpd.weightKg || "-"} kg
+                </dd>
+                <dt>Jarak ke sekolah</dt>
+                <dd>
+                  {fpd.distanceType === "lebih_1km"
+                    ? `Lebih dari 1 km (${fpd.distanceKm || "-"} km)`
+                    : "Kurang dari 1 km"}
+                </dd>
+                <dt>Waktu tempuh</dt>
+                <dd>
+                  {fpd.travelTimeType === "lebih_60m"
+                    ? `Lebih dari 60 menit (${fpd.travelTimeMin || "-"} menit)`
+                    : "Kurang dari 60 menit"}
+                </dd>
+                <dt>Saudara kandung</dt>
+                <dd className="mono">{fpd.siblingsCount || "-"}</dd>
+                <dt>Prestasi</dt>
+                <dd>
+                  {fpd.achievements.length === 0
+                    ? "-"
+                    : fpd.achievements
+                        .map(
+                          (x) =>
+                            `${x.type || "-"} (${x.level || "-"}): ${x.name || "-"} [${x.year || "-"}]`,
+                        )
+                        .join("; ")}
+                </dd>
+                <dt>Beasiswa</dt>
+                <dd>
+                  {fpd.scholarships.length === 0
+                    ? "-"
+                    : fpd.scholarships
+                        .map(
+                          (x) =>
+                            `${x.type || "-"}: ${x.source || "-"} (${x.startYear || "-"}-${x.endYear || "-"})`,
+                        )
+                        .join("; ")}
+                </dd>
+                <dt>Pernyataan data</dt>
+                <dd>
+                  {fpd.dataTruthConfirmed
+                    ? "Disetujui orang tua/wali"
+                    : "Belum dicentang"}
+                </dd>
               </dl>
             </article>
 
@@ -117,7 +305,7 @@ export default async function ApplicantDetail({
                       className="btn btn-ghost btn-sm"
                       href={`/api/dokumen/${doc.id}`}
                       target="_blank"
-                      rel="noopener"
+                      rel="noopener noreferrer"
                     >
                       Buka
                     </a>
@@ -153,7 +341,9 @@ export default async function ApplicantDetail({
                         {formatDateTime(item.createdAt)}
                         {item.changedBy ? ` · ${item.changedBy.name}` : ""}
                       </div>
-                      {item.note ? <div className="small muted">{item.note}</div> : null}
+                      {item.note ? (
+                        <div className="small muted">{item.note}</div>
+                      ) : null}
                     </li>
                   ))
                 )}

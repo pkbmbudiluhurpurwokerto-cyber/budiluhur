@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/guards";
 import { isEditable, statusLabel, statusTone } from "@/lib/status";
 import { toDateInput, formatDateTime, formatBytes } from "@/lib/format";
 import { DOCUMENT_KINDS } from "@/lib/validation";
+import { parseFpd } from "@/lib/fpd";
 import { ApplicantForm, type ApplicantValues } from "@/components/applicant-form";
 import { DocumentUpload } from "@/components/document-upload";
 import { FinalizeForm } from "@/components/finalize-form";
@@ -34,8 +35,10 @@ export default async function ApplicantDashboard() {
   if (!applicant) redirect("/masuk");
 
   const editable = isEditable(applicant.status);
+  const initialFpd = parseFpd(applicant.fpdData);
+
   const progressSteps = [
-    { label: "Draf & Berkas" },
+    { label: "Draf & F-PD" },
     { label: "Terkirim" },
     { label: "Verifikasi" },
     { label: "Hasil Seleksi" },
@@ -63,6 +66,7 @@ export default async function ApplicantDashboard() {
         return 0;
     }
   })();
+
   const values: ApplicantValues = {
     fullName: applicant.fullName ?? "",
     nik: applicant.nik ?? "",
@@ -80,7 +84,7 @@ export default async function ApplicantDashboard() {
     previousSchool: applicant.previousSchool ?? "",
     boarding: applicant.boarding ? "ya" : "tidak",
     uniformSize: applicant.uniformSize ?? "",
-    specialNeeds: applicant.specialNeeds ?? "",
+    specialNeeds: applicant.specialNeeds ?? "Tidak ada",
   };
 
   return (
@@ -89,7 +93,7 @@ export default async function ApplicantDashboard() {
         <div className="wrap">
           <div className="spread">
             <div>
-              <p className="eyebrow">Akun pendaftar</p>
+              <p className="eyebrow">Portal Pendaftar · F-PD Dapodik</p>
               <h1 style={{ marginBottom: 6 }}>
                 {applicant.fullName ?? user.name}
               </h1>
@@ -100,7 +104,7 @@ export default async function ApplicantDashboard() {
                     <strong className="mono">{applicant.registrationNo}</strong>
                   </>
                 ) : (
-                  "Nomor pendaftaran dibuat setelah formulir dikirim."
+                  "Nomor pendaftaran dibuat otomatis setelah formulir dikirim."
                 )}
               </p>
             </div>
@@ -115,6 +119,7 @@ export default async function ApplicantDashboard() {
               </form>
             </div>
           </div>
+
           <div className="progress-track" aria-label="Tahapan pendaftaran">
             {progressSteps.map((step, index) => {
               const stateClass =
@@ -137,17 +142,20 @@ export default async function ApplicantDashboard() {
       </section>
 
       <section className="section" style={{ paddingTop: 32 }}>
-        <div className="wrap grid grid-2" style={{ alignItems: "start" }}>
-          <div className="stack">
-            <article className="card">
-              <h2>Formulir pendaftaran</h2>
-              <p className="small muted">
-                Lengkapi semua kolom bertanda wajib. Simpan data lebih dulu, kirim setelah
-                berkas lengkap.
-              </p>
-              <ApplicantForm initialValues={values} disabled={!editable} />
-            </article>
-          </div>
+        <div className="wrap portal-grid-wide">
+          <article className="card">
+            <h2>Formulir Peserta Didik (F-PD)</h2>
+            <p className="small muted" style={{ marginBottom: 18 }}>
+              Lengkapi 7 bagian sesuai format resmi Dapodik. Anda dapat berpindah
+              langkah tanpa kehilangan isian, lalu tekan{" "}
+              <strong>Simpan data F-PD</strong> kapan saja.
+            </p>
+            <ApplicantForm
+              initialValues={values}
+              initialFpd={initialFpd}
+              disabled={!editable}
+            />
+          </article>
 
           <div className="stack">
             <article className="card">
@@ -162,16 +170,23 @@ export default async function ApplicantDashboard() {
                   applicant.history.map((item) => (
                     <li key={item.id}>
                       <strong>{statusLabel(item.toStatus)}</strong>
-                      <div className="muted tiny">{formatDateTime(item.createdAt)}</div>
-                      {item.note ? <div className="muted small">{item.note}</div> : null}
+                      <div className="muted tiny">
+                        {formatDateTime(item.createdAt)}
+                      </div>
+                      {item.note ? (
+                        <div className="muted small">{item.note}</div>
+                      ) : null}
                     </li>
                   ))
                 )}
               </ul>
-              {editable ? <FinalizeForm disabled={false} /> : null}
+              <div style={{ marginTop: 14 }}>
+                {editable ? <FinalizeForm disabled={false} /> : null}
+              </div>
               {applicant.status === "needs_revision" ? (
                 <div className="alert alert-warn small" style={{ marginTop: 12 }}>
-                  Admin meminta perbaikan. Ubah data atau berkas, lalu kirim ulang.
+                  Admin meminta perbaikan. Ubah data atau berkas, simpan, lalu
+                  kirim ulang.
                 </div>
               ) : null}
             </article>
@@ -179,8 +194,9 @@ export default async function ApplicantDashboard() {
             <article className="card">
               <h2>Berkas</h2>
               <p className="small muted">
-                Berkas wajib sebelum kirim: Kartu Keluarga dan akta lahir. Format PDF, JPG,
-                atau PNG, maks 2 MB.
+                Wajib sebelum kirim: <strong>Kartu Keluarga</strong> dan{" "}
+                <strong>Akta Lahir</strong>. Format PDF, JPG, atau PNG, maks 2
+                MB.
               </p>
               {applicant.documents.length === 0 ? (
                 <p className="small muted">Belum ada berkas terunggah.</p>
@@ -200,7 +216,7 @@ export default async function ApplicantDashboard() {
                           className="btn btn-ghost btn-sm"
                           href={`/api/dokumen/${doc.id}`}
                           target="_blank"
-                          rel="noopener"
+                          rel="noopener noreferrer"
                         >
                           Lihat
                         </a>
@@ -225,11 +241,10 @@ export default async function ApplicantDashboard() {
             <article className="card card-soft">
               <h3>Butuh bantuan?</h3>
               <p className="small muted">
-                Hubungi admin TU lewat halaman{" "}
-                <Link href="/kontak">kontak</Link> atau WhatsApp sekolah, sebutkan nomor
-                pendaftaran Anda.
+                Hubungi admin TU lewat halaman <Link href="/kontak">kontak</Link>{" "}
+                atau WhatsApp panitia dengan menyebutkan nomor pendaftaran Anda.
               </p>
-              <p className="tiny muted" style={{ margin: 0 }}>
+              <p className="tiny muted mono" style={{ margin: 0 }}>
                 Periode: {applicant.period?.name ?? "-"}
               </p>
             </article>
